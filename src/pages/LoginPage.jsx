@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Login } from "../services/auth";
 import { Mail, Lock, Eye, EyeOff, Sun, Moon, AlertCircle } from "lucide-react";
 import { useTheme } from "../context/ThemeContext";
-import fondo from "../assets/fondo.png";
+import fondo from "/fondo-de-portada.webp";
 import LogoLogin from "../assets/login.webp";
 
 export default function LoginPage() {

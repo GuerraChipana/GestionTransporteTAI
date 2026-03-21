@@ -15,7 +15,7 @@ export default function InicioPrincipal() {
           {/* Logo */}
           <div className="flex justify-center">
             <img
-              src="logo-mdati-blanco.png"
+              src="/logo-mdati-blanco.webp"
               alt="Municipalidad Distrital de Túpac Amaru Inca"
               className="h-28 sm:h-32 object-contain drop-shadow-lg"
             />
