@@ -1,26 +1,27 @@
 import { useState, useEffect } from "react";
 import { Edit, Power, PowerOff, Eye, ClipboardList } from "lucide-react";
-import { listarEmpadronamientos, cambiarEstadoEmpadronamiento } from "../../services/empadronamientoService";
+import { listarEmpadronamientosPaginados, cambiarEstadoEmpadronamiento } from "../../services/empadronamientoService";
 import ModalEmpadronamiento from "../../features/empadronamientos/ModalEmpadronamiento.jsx";
 import ModalVerEmpadronamiento from "../../features/empadronamientos/ModalVerEmpadronamiento.jsx";
 import ModalCambioEstado from "../../components/ui/ModalCambioEstado.jsx";
 
-// Importamos nuestros componentes reutilizables
 import TableToolbar from "../../components/ui/TableToolbar.jsx";
 import TablePagination from "../../components/ui/TablePagination.jsx";
-
-// 1. Importamos la librería de notificaciones
 import { toast } from "sonner";
 
 export default function Empadronamientos() {
   const [empadronamientos, setEmpadronamientos] = useState([]);
   const [loading, setLoading] = useState(false);
 
-  // --- ESTADOS DE TABLA (Búsqueda unificada, Filtro y Paginación) ---
+  // --- ESTADOS DE TABLA Y PAGINACIÓN DEL SERVIDOR ---
   const [busqueda, setBusqueda] = useState("");
+  const [debouncedBusqueda, setDebouncedBusqueda] = useState("");
   const [filtroEstado, setFiltroEstado] = useState("todos");
+  
   const [paginaActual, setPaginaActual] = useState(1);
-  const registrosPorPagina = 10;
+  const registrosPorPagina = 50; 
+  const [totalRegistros, setTotalRegistros] = useState(0);
+  const [totalPaginas, setTotalPaginas] = useState(1);
 
   // Modales
   const [modalFormOpen, setModalFormOpen] = useState(false);
@@ -30,51 +31,52 @@ export default function Empadronamientos() {
   const [empaSeleccionado, setEmpaSeleccionado] = useState(null);
   const [loadingEstado, setLoadingEstado] = useState(false);
 
+  // --- EFECTO DEBOUCE PARA EL BUSCADOR ---
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedBusqueda(busqueda);
+      setPaginaActual(1); // Regresamos a la página 1 al buscar
+    }, 500);
+    return () => clearTimeout(handler);
+  }, [busqueda]);
+
+  // Si cambia el filtro de estado, volvemos a la página 1
+  useEffect(() => {
+    setPaginaActual(1);
+  }, [filtroEstado]);
+
+  // --- CARGA DE DATOS DESDE EL BACKEND ---
   const cargarEmpadronamientos = async () => {
     try {
       setLoading(true);
-      const data = await listarEmpadronamientos();
-      setEmpadronamientos(data);
+      // Spring Boot empieza en 0
+      const data = await listarEmpadronamientosPaginados(
+        paginaActual - 1, 
+        registrosPorPagina, 
+        debouncedBusqueda, 
+        filtroEstado
+      );
+      
+      // Asignamos la data estructurada de tu backend
+      setEmpadronamientos(data.contenido);
+      setTotalRegistros(data.totalElementos);
+      setTotalPaginas(data.totalPaginas);
     } catch (error) {
       console.error("Error al cargar empadronamientos", error);
-      toast.error("Error al cargar la lista de empadronamientos.");
+      toast.error("Error de conexión al cargar la lista de empadronamientos.");
     } finally {
       setLoading(false);
     }
   };
 
+  // Escucha cambios en la paginación o filtros
   useEffect(() => {
     cargarEmpadronamientos();
-  }, []);
+  }, [paginaActual, debouncedBusqueda, filtroEstado]);
 
-  // Resetear a la página 1 si cambian los filtros
-  useEffect(() => {
-    setPaginaActual(1);
-  }, [busqueda, filtroEstado]);
-
-  // --- LÓGICA DE FILTRADO (Búsqueda inteligente en Placa O Padrón + Estado) ---
-  const empadronamientosFiltrados = empadronamientos.filter((e) => {
-    const textoBusqueda = busqueda.toLowerCase();
-
-    // Busca coincidencias en Placa o en Número de Padrón
-    const placaMatch = e.vehiculo?.placa?.toLowerCase().includes(textoBusqueda);
-    const padronMatch = String(e.numEmpadronamiento).toLowerCase().includes(textoBusqueda);
-    const coincideBusqueda = placaMatch || padronMatch;
-
-    // Filtro por estado
-    const coincideEstado =
-      filtroEstado === "todos" ? true :
-        filtroEstado === "activos" ? e.estado === 1 :
-          e.estado === 0;
-
-    return coincideBusqueda && coincideEstado;
-  });
-
-  // --- LÓGICA DE PAGINACIÓN ---
-  const indiceUltimoRegistro = paginaActual * registrosPorPagina;
-  const indicePrimerRegistro = indiceUltimoRegistro - registrosPorPagina;
-  const empadronamientosPaginados = empadronamientosFiltrados.slice(indicePrimerRegistro, indiceUltimoRegistro);
-  const totalPaginas = Math.ceil(empadronamientosFiltrados.length / registrosPorPagina) || 1;
+  // Cálculos visuales
+  const indicePrimerRegistro = (paginaActual - 1) * registrosPorPagina;
+  const indiceUltimoRegistro = indicePrimerRegistro + empadronamientos.length;
 
   // --- HANDLERS MODALES ---
   const handleOpenCrear = () => { setEmpaSeleccionado(null); setModalFormOpen(true); };
@@ -82,7 +84,6 @@ export default function Empadronamientos() {
   const handleOpenVer = (empa) => { setEmpaSeleccionado(empa); setModalVerOpen(true); };
   const handleOpenEstado = (empa) => { setEmpaSeleccionado(empa); setModalEstadoOpen(true); };
 
-  // --- FUNCIÓN MODIFICADA CON SONNER ---
   const confirmarCambioEstado = async (datosEstado) => {
     try {
       setLoadingEstado(true);
@@ -93,21 +94,16 @@ export default function Empadronamientos() {
 
       const accion = datosEstado.estado === 1 ? "activado" : "dado de baja";
       toast.success(`Empadronamiento ${accion} correctamente.`);
-
     } catch (error) {
-      // ¡SOLO CIERRAS EL MODAL! 
-      // El main.jsx ya se encargó de mostrar el toast rojo en la esquina.
-      setModalEstadoOpen(false);
-
+      setModalEstadoOpen(false); // El interceptor ya muestra el error
     } finally {
       setLoadingEstado(false);
     }
   };
 
   return (
-    <div className="flex flex-col h-full bg-white rounded-2xl shadow-sm p-6 border border-slate-100">
+    <div className="flex flex-col h-full bg-white rounded-2xl shadow-sm p-6 border border-slate-100 animate-[fadeIn_0.3s_ease-out]">
 
-      {/* Uso de nuestro componente reutilizable de cabecera */}
       <TableToolbar
         busqueda={busqueda}
         setBusqueda={setBusqueda}
@@ -115,14 +111,14 @@ export default function Empadronamientos() {
         setFiltroEstado={setFiltroEstado}
         onAdd={handleOpenCrear}
         addLabel="Nuevo Empadronamiento"
-        searchPlaceholder="Buscar por Placa o N° Padrón..."
+        searchPlaceholder="Buscar por Placa, N° Padrón o Asociación..."
       />
 
-      {/* Tabla de Resultados */}
       <div className="overflow-x-auto rounded-t-xl border border-slate-200">
         <table className="w-full text-left border-collapse whitespace-nowrap">
           <thead className="bg-slate-50 text-slate-700 text-sm">
             <tr>
+              <th className="p-4 font-semibold border-b w-16">N° Fila</th>
               <th className="p-4 font-semibold border-b w-24">N° Padrón</th>
               <th className="p-4 font-semibold border-b">Placa Vehículo</th>
               <th className="p-4 font-semibold border-b">Asociación</th>
@@ -133,16 +129,16 @@ export default function Empadronamientos() {
           <tbody className="divide-y divide-slate-100">
             {loading ? (
               <tr>
-                <td colSpan="5" className="p-8 text-center text-slate-500">
+                <td colSpan="6" className="p-8 text-center text-slate-500">
                   <div className="flex flex-col items-center justify-center gap-3">
                     <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
-                    <p className="font-medium">Cargando Padrones...</p>
+                    <p className="font-medium">Cargando Padrones desde el servidor...</p>
                   </div>
                 </td>
               </tr>
-            ) : empadronamientosPaginados.length === 0 ? (
+            ) : empadronamientos.length === 0 ? (
               <tr>
-                <td colSpan="5" className="p-12 text-center text-slate-500">
+                <td colSpan="6" className="p-12 text-center text-slate-500">
                   <div className="flex flex-col items-center justify-center gap-2">
                     <ClipboardList size={40} className="text-slate-300 mb-2" />
                     <p className="font-medium text-lg">No se encontraron padrones</p>
@@ -151,9 +147,11 @@ export default function Empadronamientos() {
                 </td>
               </tr>
             ) : (
-              // Mapeamos los datos paginados
-              empadronamientosPaginados.map((e) => (
+              empadronamientos.map((e, index) => (
                 <tr key={e.idEmpa} className="hover:bg-slate-50 transition-colors">
+                  <td className="p-4 text-sm font-medium text-slate-600">
+                    {indicePrimerRegistro + index + 1}
+                  </td>
                   <td className="p-4 text-sm font-bold text-slate-800 font-mono text-lg">
                     {e.numEmpadronamiento}
                   </td>
@@ -191,12 +189,11 @@ export default function Empadronamientos() {
         </table>
       </div>
 
-      {/* Uso de nuestro componente reutilizable de Paginación */}
       {!loading && (
         <TablePagination
           paginaActual={paginaActual}
           totalPaginas={totalPaginas}
-          totalRegistros={empadronamientosFiltrados.length}
+          totalRegistros={totalRegistros}
           indicePrimerRegistro={indicePrimerRegistro}
           indiceUltimoRegistro={indiceUltimoRegistro}
           setPaginaActual={setPaginaActual}

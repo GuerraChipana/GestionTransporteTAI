@@ -1,79 +1,81 @@
 import { useState, useEffect } from "react";
 import { Edit, Power, PowerOff, Eye, CreditCard } from "lucide-react";
-import { listarTucs, cambiarEstadoTuc } from "../../services/tucService";
+import { listarTucsPaginados, cambiarEstadoTuc } from "../../services/tucService";
 import ModalTuc from "../../features/tucs/ModalTuc.jsx";
 import ModalVerTuc from "../../features/tucs/ModalVerTuc.jsx";
 import ModalCambioEstado from "../../components/ui/ModalCambioEstado.jsx";
 
-// Importamos nuestros componentes reutilizables
 import TableToolbar from "../../components/ui/TableToolbar.jsx";
 import TablePagination from "../../components/ui/TablePagination.jsx";
-
-// 1. IMPORTAMOS SONNER
 import { toast } from "sonner";
 
 export default function Tucs() {
   const [tucs, setTucs] = useState([]);
   const [loading, setLoading] = useState(false);
 
-  // --- ESTADOS DE TABLA (Busqueda, Filtro y Paginación) ---
+  // --- ESTADOS DE TABLA Y PAGINACIÓN DEL SERVIDOR ---
   const [busqueda, setBusqueda] = useState("");
+  const [debouncedBusqueda, setDebouncedBusqueda] = useState("");
   const [filtroEstado, setFiltroEstado] = useState("todos");
+  
   const [paginaActual, setPaginaActual] = useState(1);
-  const registrosPorPagina = 10;
+  const registrosPorPagina = 50; 
+  const [totalRegistros, setTotalRegistros] = useState(0);
+  const [totalPaginas, setTotalPaginas] = useState(1);
 
   // Estados modales
   const [modalFormOpen, setModalFormOpen] = useState(false);
   const [modalVerOpen, setModalVerOpen] = useState(false);
   const [modalEstadoOpen, setModalEstadoOpen] = useState(false);
-
   const [tucSeleccionado, setTucSeleccionado] = useState(null);
   const [loadingEstado, setLoadingEstado] = useState(false);
 
+  // --- EFECTO DEBOUCE PARA EL BUSCADOR ---
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedBusqueda(busqueda);
+      setPaginaActual(1); // Regresamos a la página 1 al buscar
+    }, 500);
+    return () => clearTimeout(handler);
+  }, [busqueda]);
+
+  // Si cambia el filtro de estado, volvemos a la página 1
+  useEffect(() => {
+    setPaginaActual(1);
+  }, [filtroEstado]);
+
+  // --- CARGA DE DATOS DESDE EL BACKEND ---
   const cargarTucs = async () => {
     try {
       setLoading(true);
-      const data = await listarTucs();
-      setTucs(data);
+      // Spring Boot empieza en 0
+      const data = await listarTucsPaginados(
+        paginaActual - 1, 
+        registrosPorPagina, 
+        debouncedBusqueda, 
+        filtroEstado
+      );
+      
+      // Asignamos la data estructurada de tu backend
+      setTucs(data.contenido);
+      setTotalRegistros(data.totalElementos);
+      setTotalPaginas(data.totalPaginas);
     } catch (error) {
       console.error("Error al cargar TUCs", error);
+      toast.error("Error de conexión al cargar las Tarjetas TUC.");
     } finally {
       setLoading(false);
     }
   };
 
+  // Escucha cambios en la paginación o filtros
   useEffect(() => {
     cargarTucs();
-  }, []);
+  }, [paginaActual, debouncedBusqueda, filtroEstado]);
 
-  // Resetear a la página 1 si cambian los filtros
-  useEffect(() => {
-    setPaginaActual(1);
-  }, [busqueda, filtroEstado]);
-
-  // --- LÓGICA DE FILTRADO (N° TUC o Placa + Estado) ---
-  const tucsFiltrados = tucs.filter((t) => {
-    const term = busqueda.toLowerCase();
-    const numTuc = String(t.numTuc).toLowerCase();
-    const placa = t.empadronamiento?.vehiculo?.placa?.toLowerCase() || "";
-
-    // Búsqueda inteligente
-    const coincideBusqueda = numTuc.includes(term) || placa.includes(term);
-
-    // Filtro por estado
-    const coincideEstado =
-      filtroEstado === "todos" ? true :
-        filtroEstado === "activos" ? t.estado === 1 :
-          t.estado === 0;
-
-    return coincideBusqueda && coincideEstado;
-  });
-
-  // --- LÓGICA DE PAGINACIÓN ---
-  const indiceUltimoRegistro = paginaActual * registrosPorPagina;
-  const indicePrimerRegistro = indiceUltimoRegistro - registrosPorPagina;
-  const tucsPaginados = tucsFiltrados.slice(indicePrimerRegistro, indiceUltimoRegistro);
-  const totalPaginas = Math.ceil(tucsFiltrados.length / registrosPorPagina) || 1;
+  // Cálculos visuales
+  const indicePrimerRegistro = (paginaActual - 1) * registrosPorPagina;
+  const indiceUltimoRegistro = indicePrimerRegistro + tucs.length;
 
   // Handlers
   const handleOpenCrear = () => { setTucSeleccionado(null); setModalFormOpen(true); };
@@ -81,11 +83,11 @@ export default function Tucs() {
   const handleOpenVer = (tuc) => { setTucSeleccionado(tuc); setModalVerOpen(true); };
   const handleOpenEstado = (tuc) => { setTucSeleccionado(tuc); setModalEstadoOpen(true); };
 
-  // --- HANDLER CAMBIO DE ESTADO ACTUALIZADO ---
   const confirmarCambioEstado = async (datosEstado) => {
     try {
       setLoadingEstado(true);
       await cambiarEstadoTuc(tucSeleccionado.idTuc, datosEstado);
+      
       setModalEstadoOpen(false);
       cargarTucs();
 
@@ -99,9 +101,8 @@ export default function Tucs() {
   };
 
   return (
-    <div className="flex flex-col h-full bg-white rounded-2xl shadow-sm p-6 border border-slate-100">
+    <div className="flex flex-col h-full bg-white rounded-2xl shadow-sm p-6 border border-slate-100 animate-[fadeIn_0.3s_ease-out]">
 
-      {/* Uso de nuestro componente reutilizable de cabecera */}
       <TableToolbar
         busqueda={busqueda}
         setBusqueda={setBusqueda}
@@ -112,11 +113,11 @@ export default function Tucs() {
         searchPlaceholder="Buscar por N° TUC o Placa..."
       />
 
-      {/* Tabla Responsiva */}
       <div className="overflow-x-auto rounded-t-xl border border-slate-200">
         <table className="w-full text-left border-collapse whitespace-nowrap">
           <thead className="bg-slate-50 text-slate-700 text-sm">
             <tr>
+              <th className="p-4 font-semibold border-b">N° Fila</th>
               <th className="p-4 font-semibold border-b">N° TUC</th>
               <th className="p-4 font-semibold border-b">Año</th>
               <th className="p-4 font-semibold border-b">Placa Vehículo</th>
@@ -129,16 +130,16 @@ export default function Tucs() {
           <tbody className="divide-y divide-slate-100">
             {loading ? (
               <tr>
-                <td colSpan="7" className="p-8 text-center text-slate-500">
+                <td colSpan="8" className="p-8 text-center text-slate-500">
                   <div className="flex flex-col items-center justify-center gap-3">
                     <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
-                    <p className="font-medium">Cargando Tarjetas TUC...</p>
+                    <p className="font-medium">Cargando Tarjetas TUC desde el servidor...</p>
                   </div>
                 </td>
               </tr>
-            ) : tucsPaginados.length === 0 ? (
+            ) : tucs.length === 0 ? (
               <tr>
-                <td colSpan="7" className="p-12 text-center text-slate-500">
+                <td colSpan="8" className="p-12 text-center text-slate-500">
                   <div className="flex flex-col items-center justify-center gap-2">
                     <CreditCard size={40} className="text-slate-300 mb-2" />
                     <p className="font-medium text-lg">No se encontraron TUCs</p>
@@ -147,9 +148,11 @@ export default function Tucs() {
                 </td>
               </tr>
             ) : (
-              // Mapeamos los datos paginados
-              tucsPaginados.map((t) => (
+              tucs.map((t, index) => (
                 <tr key={t.idTuc} className="hover:bg-slate-50 transition-colors">
+                  <td className="p-4 text-sm font-medium text-slate-600">
+                    {indicePrimerRegistro + index + 1}
+                  </td>
                   <td className="p-4 text-sm font-bold text-slate-800 font-mono text-lg">{t.numTuc}</td>
                   <td className="p-4 text-sm text-slate-600 font-medium">{t.anoTuc}</td>
                   <td className="p-4 text-sm">
@@ -192,12 +195,11 @@ export default function Tucs() {
         </table>
       </div>
 
-      {/* Uso de nuestro componente reutilizable de Paginación */}
       {!loading && (
         <TablePagination
           paginaActual={paginaActual}
           totalPaginas={totalPaginas}
-          totalRegistros={tucsFiltrados.length}
+          totalRegistros={totalRegistros}
           indicePrimerRegistro={indicePrimerRegistro}
           indiceUltimoRegistro={indiceUltimoRegistro}
           setPaginaActual={setPaginaActual}

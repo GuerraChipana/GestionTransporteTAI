@@ -1,88 +1,88 @@
 import { useState, useEffect } from "react";
 import { Edit, Power, PowerOff, ShieldCheck, Eye } from "lucide-react";
-import { listarVehiculosSeguros, cambiarEstadoVehiculoSeguro } from "../../services/vehiculoSeguroService";
+import { listarVehiculosSegurosPaginados, cambiarEstadoVehiculoSeguro } from "../../services/vehiculoSeguroService";
 import ModalVehiculoSeguro from "../../features/vehiculosSeguros/ModalVehiculoSeguro.jsx";
 import ModalVerVehiculoSeguro from "../../features/vehiculosSeguros/ModalVerVehiculoSeguro.jsx";
 import ModalCambioEstado from "../../components/ui/ModalCambioEstado.jsx";
 
-// Importamos nuestros componentes reutilizables
 import TableToolbar from "../../components/ui/TableToolbar.jsx";
 import TablePagination from "../../components/ui/TablePagination.jsx";
-
-// 1. IMPORTAMOS SONNER
 import { toast } from "sonner";
 
 export default function VehiculosSeguros() {
   const [seguros, setSeguros] = useState([]);
   const [loading, setLoading] = useState(false);
 
-  // --- ESTADOS DE TABLA (Busqueda, Filtro y Paginación) ---
+  // --- ESTADOS DE TABLA Y PAGINACIÓN DEL SERVIDOR ---
   const [busqueda, setBusqueda] = useState("");
+  const [debouncedBusqueda, setDebouncedBusqueda] = useState(""); 
   const [filtroEstado, setFiltroEstado] = useState("todos");
+  
   const [paginaActual, setPaginaActual] = useState(1);
-  const registrosPorPagina = 10;
+  const registrosPorPagina = 50; 
+  const [totalRegistros, setTotalRegistros] = useState(0);
+  const [totalPaginas, setTotalPaginas] = useState(1);
 
   // Modales
   const [modalFormOpen, setModalFormOpen] = useState(false);
   const [modalVerOpen, setModalVerOpen] = useState(false);
   const [modalEstadoOpen, setModalEstadoOpen] = useState(false);
-
   const [seguroSeleccionado, setSeguroSeleccionado] = useState(null);
   const [loadingEstado, setLoadingEstado] = useState(false);
 
+  // --- EFECTO DEBOUCE PARA EL BUSCADOR ---
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedBusqueda(busqueda);
+      setPaginaActual(1); // Regresamos a la página 1 al buscar
+    }, 500);
+    return () => clearTimeout(handler);
+  }, [busqueda]);
+
+  // Si cambia el filtro de estado, volvemos a la página 1
+  useEffect(() => {
+    setPaginaActual(1);
+  }, [filtroEstado]);
+
+  // --- CARGA DE DATOS DESDE EL BACKEND ---
   const cargarSeguros = async () => {
     try {
       setLoading(true);
-      const data = await listarVehiculosSeguros();
-      setSeguros(data);
+      // Spring Boot empieza en 0
+      const data = await listarVehiculosSegurosPaginados(
+        paginaActual - 1, 
+        registrosPorPagina, 
+        debouncedBusqueda, 
+        filtroEstado
+      );
+      
+      // Asignamos la data estructurada de tu backend
+      setSeguros(data.contenido);
+      setTotalRegistros(data.totalElementos);
+      setTotalPaginas(data.totalPaginas);
     } catch (error) {
       console.error("Error al cargar seguros", error);
+      toast.error("Error de conexión al cargar las pólizas.");
     } finally {
       setLoading(false);
     }
   };
 
+  // Escucha cambios en la paginación o filtros
   useEffect(() => {
     cargarSeguros();
-  }, []);
+  }, [paginaActual, debouncedBusqueda, filtroEstado]);
 
-  // Resetear a la página 1 si cambian los filtros
-  useEffect(() => {
-    setPaginaActual(1);
-  }, [busqueda, filtroEstado]);
+  // Cálculos visuales
+  const indicePrimerRegistro = (paginaActual - 1) * registrosPorPagina;
+  const indiceUltimoRegistro = indicePrimerRegistro + seguros.length;
 
-  // --- LÓGICA DE FILTRADO (Póliza, Placa, Aseguradora + Estado) ---
-  const segurosFiltrados = seguros.filter((s) => {
-    const term = busqueda.toLowerCase();
-    const poliza = s.numPoliza?.toLowerCase() || "";
-    const placa = s.vehiculo?.placa?.toLowerCase() || "";
-    const aseguradora = s.aseguradora?.aseguradora?.toLowerCase() || "";
-
-    // Búsqueda en cualquiera de los 3 campos
-    const coincideBusqueda = poliza.includes(term) || placa.includes(term) || aseguradora.includes(term);
-
-    // Filtro por estado del registro (Activo/Baja)
-    const coincideEstado =
-      filtroEstado === "todos" ? true :
-        filtroEstado === "activos" ? s.estado === 1 :
-          s.estado === 0;
-
-    return coincideBusqueda && coincideEstado;
-  });
-
-  // --- LÓGICA DE PAGINACIÓN ---
-  const indiceUltimoRegistro = paginaActual * registrosPorPagina;
-  const indicePrimerRegistro = indiceUltimoRegistro - registrosPorPagina;
-  const segurosPaginados = segurosFiltrados.slice(indicePrimerRegistro, indiceUltimoRegistro);
-  const totalPaginas = Math.ceil(segurosFiltrados.length / registrosPorPagina) || 1;
-
-  // Handlers
+  // Handlers Modales
   const handleOpenCrear = () => { setSeguroSeleccionado(null); setModalFormOpen(true); };
   const handleOpenEditar = (id) => { setSeguroSeleccionado(id); setModalFormOpen(true); };
   const handleOpenVer = (seguro) => { setSeguroSeleccionado(seguro); setModalVerOpen(true); };
   const handleOpenEstado = (seguro) => { setSeguroSeleccionado(seguro); setModalEstadoOpen(true); };
 
-  // --- HANDLER CAMBIO DE ESTADO ACTUALIZADO ---
   const confirmarCambioEstado = async (datosEstado) => {
     try {
       setLoadingEstado(true);
@@ -93,18 +93,16 @@ export default function VehiculosSeguros() {
 
       const accion = datosEstado.estado === 1 ? "activado" : "dado de baja";
       toast.success(`Seguro de Vehículo ${accion} exitosamente.`);
-
     } catch (error) {
-      setModalEstadoOpen(false); // El interceptor global maneja el error visual
+      setModalEstadoOpen(false);
     } finally {
       setLoadingEstado(false);
     }
   };
 
   return (
-    <div className="flex flex-col h-full bg-white rounded-2xl shadow-sm p-6 border border-slate-100 overflow-hidden">
+    <div className="flex flex-col h-full bg-white rounded-2xl shadow-sm p-6 border border-slate-100 overflow-hidden animate-[fadeIn_0.3s_ease-out]">
 
-      {/* Uso de nuestro componente reutilizable de cabecera */}
       <TableToolbar
         busqueda={busqueda}
         setBusqueda={setBusqueda}
@@ -115,7 +113,6 @@ export default function VehiculosSeguros() {
         searchPlaceholder="Buscar por Póliza, Placa o Aseguradora..."
       />
 
-      {/* Tabla Responsiva */}
       <div className="overflow-x-auto rounded-t-xl border border-slate-200">
         <table className="w-full text-left border-collapse whitespace-nowrap">
           <thead className="bg-slate-50 text-slate-700 text-sm">
@@ -136,11 +133,11 @@ export default function VehiculosSeguros() {
                 <td colSpan="8" className="p-8 text-center text-slate-500">
                   <div className="flex flex-col items-center justify-center gap-3">
                     <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
-                    <p className="font-medium">Cargando pólizas...</p>
+                    <p className="font-medium">Cargando pólizas desde el servidor...</p>
                   </div>
                 </td>
               </tr>
-            ) : segurosPaginados.length === 0 ? (
+            ) : seguros.length === 0 ? (
               <tr>
                 <td colSpan="8" className="p-12 text-center text-slate-500">
                   <div className="flex flex-col items-center justify-center gap-2">
@@ -151,11 +148,9 @@ export default function VehiculosSeguros() {
                 </td>
               </tr>
             ) : (
-              // Mapeamos los datos paginados
-              segurosPaginados.map((s, index) => (
+              seguros.map((s, index) => (
                 <tr key={s.id_vehseg} className="hover:bg-slate-50 transition-colors">
                   <td className="p-4 text-sm font-medium text-slate-600">
-                    {/* Número real correlativo */}
                     {indicePrimerRegistro + index + 1}
                   </td>
                   <td className="p-4 text-sm font-bold text-slate-800 font-mono tracking-wider">{s.numPoliza}</td>
@@ -203,19 +198,17 @@ export default function VehiculosSeguros() {
         </table>
       </div>
 
-      {/* Uso de nuestro componente reutilizable de Paginación */}
       {!loading && (
         <TablePagination
           paginaActual={paginaActual}
           totalPaginas={totalPaginas}
-          totalRegistros={segurosFiltrados.length}
+          totalRegistros={totalRegistros}
           indicePrimerRegistro={indicePrimerRegistro}
           indiceUltimoRegistro={indiceUltimoRegistro}
           setPaginaActual={setPaginaActual}
         />
       )}
 
-      {/* MODALES INTEGRADOS */}
       <ModalVehiculoSeguro isOpen={modalFormOpen} onClose={() => setModalFormOpen(false)} seguroId={seguroSeleccionado} onSuccess={cargarSeguros} />
       <ModalVerVehiculoSeguro isOpen={modalVerOpen} onClose={() => setModalVerOpen(false)} seguro={seguroSeleccionado} />
 
