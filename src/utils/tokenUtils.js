@@ -26,6 +26,7 @@ export const getTokenData = () => {
       role: decoded.rol,
       nombre: decoded.nombre,
       apellidos: decoded.apellidos,
+      foto: decoded.foto,
       issuedAt: decoded.iat,
       expiresAt: decoded.exp,
     };

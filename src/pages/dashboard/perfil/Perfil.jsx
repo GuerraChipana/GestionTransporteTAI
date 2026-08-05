@@ -7,10 +7,7 @@ export default function Perfil() {
   const [userData, setUserData] = useState(null);
 
   useEffect(() => {
-    const data = getTokenData();
-    if (data) {
-      setUserData(data);
-    }
+    setUserData(getTokenData());
   }, []);
 
   const getInitials = () => {
@@ -29,10 +26,11 @@ export default function Perfil() {
     );
   }
 
+  // 🔥 LEEMOS EL MÉTODO DE LOGIN
+  const metodoLogin = localStorage.getItem("metodoLogin");
+
   return (
     <div className="p-6 max-w-5xl mx-auto animate-fade-in">
-      
-      {/* Título de la sección */}
       <h2 className="text-2xl font-bold text-slate-800 mb-6">Mi Perfil</h2>
 
       <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 md:p-8">
@@ -40,25 +38,27 @@ export default function Perfil() {
           
           {/* Columna Izquierda: Avatar y Foto */}
           <div className="flex flex-col items-center md:w-1/4">
-            {/* Avatar Grande */}
-            <div className="w-40 h-40 rounded-full bg-slate-800 text-white flex items-center justify-center text-5xl font-bold shadow-md mb-4">
-              {getInitials()}
-            </div>
-            {/* Botón Actualizar Foto (Visual) */}
-            {/* <button className="w-full border border-blue-600 text-blue-600 font-semibold py-2 px-4 rounded-lg hover:bg-blue-50 transition-colors text-sm">
-              Actualizar foto
-            </button> */}
+            {userData.foto ? (
+              <img 
+                src={userData.foto} 
+                alt="Perfil" 
+                referrerPolicy="no-referrer"
+                className="w-40 h-40 rounded-full object-cover shadow-md mb-4 border-4 border-slate-50"
+              />
+            ) : (
+              <div className="w-40 h-40 rounded-full bg-slate-800 text-white flex items-center justify-center text-5xl font-bold shadow-md mb-4 border-4 border-slate-50">
+                {getInitials()}
+              </div>
+            )}
           </div>
 
           {/* Columna Derecha: Datos Estructurados */}
           <div className="md:w-3/4 flex flex-col justify-center">
-            
-            {/* Nombre como Título */}
             <h3 className="text-3xl font-bold text-slate-800 mb-6">
               {userData.nombre} {userData.apellidos}
             </h3>
 
-            {/* Tabla de Datos (Estilo UTP Referencia) */}
+            {/* Tabla de Datos */}
             <div className="border border-gray-300 rounded-lg overflow-hidden text-sm md:text-base">
               
               <div className="flex flex-col sm:flex-row border-b border-gray-300 hover:bg-slate-50 transition-colors">
@@ -88,20 +88,23 @@ export default function Perfil() {
 
             </div>
 
-            {/* Sección de Seguridad integrada abajo */}
-            <div className="mt-8 flex items-center justify-between p-4 bg-slate-800 rounded-lg text-white">
-              <div>
-                <p className="font-bold">Seguridad de la Cuenta</p>
-                <p className="text-sm text-slate-300">Modifica tu contraseña de acceso al panel</p>
-              </div>
-              <Link
-                to="/dashboard/cambiar-password"
-                className="flex items-center gap-2 bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg font-medium transition-colors text-sm"
-              >
-                <Key size={16} />
-                Cambiar Contraseña
-              </Link>
-            </div>
+            {/* 🔥 Ocultar sección de cambio de contraseña usando el metodoLogin */}
+            {metodoLogin === 'GOOGLE' ? (
+               <div className="mt-8 flex items-center justify-between p-4 bg-slate-100 rounded-lg text-slate-600 border border-slate-200">
+                 <p className="text-sm">Iniciaste sesión mediante Google. La gestión de contraseñas se realiza en tu cuenta de Google.</p>
+               </div>
+            ) : (
+               <div className="mt-8 flex items-center justify-between p-4 bg-slate-800 rounded-lg text-white">
+                 <div>
+                   <p className="font-bold">Seguridad de la Cuenta</p>
+                   <p className="text-sm text-slate-300">Modifica tu contraseña de acceso al panel</p>
+                 </div>
+                 <Link to="/dashboard/cambiar-password" className="flex items-center gap-2 bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg font-medium transition-colors text-sm">
+                   <Key size={16} />
+                   Cambiar Contraseña
+                 </Link>
+               </div>
+            )}
 
           </div>
         </div>

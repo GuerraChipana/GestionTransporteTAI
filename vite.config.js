@@ -5,6 +5,14 @@ import tailwindcss from "@tailwindcss/vite";
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  
+  // 🔥 AQUÍ AGREGAMOS EL BLOQUE SERVER PARA GOOGLE AUTH
+  server: {
+    headers: {
+      'Cross-Origin-Opener-Policy': 'same-origin-allow-popups'
+    }
+  },
+
   build: {
     rollupOptions: {
       output: {

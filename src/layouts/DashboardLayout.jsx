@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { steeringWheel } from '@lucide/lab';
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import logo from "/escudo-icon.ico";
 import { getTokenData } from "../utils/tokenUtils";
 import { AutoSeguroIcon, HeaderDianmico } from "../components/layout/funcionExtra.jsx";
@@ -15,13 +15,32 @@ export default function DashboardLayout() {
     const navigate = useNavigate();
     const [collapsed, setCollapsed] = useState(false);
     const [openUserMenu, setOpenUserMenu] = useState(false);
+    
+    // Referencia para el menú del usuario (Click-Outside)
+    const menuRef = useRef(null);
+    
     const user = getTokenData();
     const isSuperOrAdmin = user?.role === 'superadministrador' || user?.role === 'administrador';
+    
+    // 🔥 LEEMOS EL MÉTODO DE LOGIN DESDE EL NAVEGADOR
+    const metodoLogin = localStorage.getItem("metodoLogin");
 
     const handleLogout = () => {
         localStorage.removeItem("token");
+        localStorage.removeItem("metodoLogin"); // 🔥 Limpiamos la bandera al salir
         navigate("/administracion-login", { replace: true });
     };
+
+    // Efecto para cerrar el menú si se hace clic fuera de él
+    useEffect(() => {
+        function handleClickOutside(event) {
+            if (menuRef.current && !menuRef.current.contains(event.target)) {
+                setOpenUserMenu(false);
+            }
+        }
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
 
     return (
         <div className="flex h-screen bg-slate-100 overflow-hidden font-sans">
@@ -64,48 +83,24 @@ export default function DashboardLayout() {
                     </div>
                 </div>
 
-                {/* NAVEGACIÓN con barra de desplazamiento delgada de image_0.png */}
+                {/* NAVEGACIÓN */}
                 <nav className="flex-1 px-3 py-3 space-y-2 overflow-y-auto [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-600 [&::-webkit-scrollbar-track]:bg-transparent"
                 >
-                    <SidebarLink to="/dashboard" icon={<LayoutDashboard size={18} />}
-                        text="Inicio" collapsed={collapsed} end={true}
-                    />
-
-                    <SidebarLink to="/dashboard/reportes" icon={<ChartNoAxesCombined size={18} />}
-                        text="Reportes" collapsed={collapsed}
-                    />
+                    <SidebarLink to="/dashboard" icon={<LayoutDashboard size={18} />} text="Inicio" collapsed={collapsed} end={true} />
+                    <SidebarLink to="/dashboard/reportes" icon={<ChartNoAxesCombined size={18} />} text="Reportes" collapsed={collapsed} />
 
                     {isSuperOrAdmin && (
-                        <SidebarLink to="/dashboard/usuarios" icon={<UserStar size={18} />}
-                            text="Usuarios" collapsed={collapsed}
-                        />
+                        <SidebarLink to="/dashboard/usuarios" icon={<UserStar size={18} />} text="Usuarios" collapsed={collapsed} />
                     )}
 
-                    <SidebarLink to="/dashboard/empadronamientos" icon={<NotepadText size={18} />}
-                        text="Empadronamientos" collapsed={collapsed}
-                    />
-                    <SidebarLink to="/dashboard/tucs" icon={<CardSim size={18} />}
-                        text="TUC" collapsed={collapsed}
-                    />
-                    <SidebarLink to="/dashboard/vehiculos" icon={<Car size={18} />}
-                        text="Vehículos" collapsed={collapsed}
-                    />
-                    <SidebarLink to="/dashboard/vehiculos-seguros" icon={<AutoSeguroIcon size={20} color="currentColor" />}
-                        text="Vehículos Seguros" collapsed={collapsed}
-                    />
-                    <SidebarLink to="/dashboard/personas" icon={<Users size={18} />}
-                        text="Personas" collapsed={collapsed}
-                    />
-                    <SidebarLink to="/dashboard/conductores" icon={<Icon iconNode={steeringWheel} size={18} />}
-                        text="Conductores" collapsed={collapsed}
-                    />
-                    <SidebarLink to="/dashboard/aseguradoras" icon={<ShieldCheck size={18} />}
-                        text="Aseguradoras" collapsed={collapsed}
-                    />
-                    <SidebarLink to="/dashboard/asociaciones" icon={<Handshake size={18} />}
-                        text="Asociaciones" collapsed={collapsed}
-                    />
-
+                    <SidebarLink to="/dashboard/empadronamientos" icon={<NotepadText size={18} />} text="Empadronamientos" collapsed={collapsed} />
+                    <SidebarLink to="/dashboard/tucs" icon={<CardSim size={18} />} text="TUC" collapsed={collapsed} />
+                    <SidebarLink to="/dashboard/vehiculos" icon={<Car size={18} />} text="Vehículos" collapsed={collapsed} />
+                    <SidebarLink to="/dashboard/vehiculos-seguros" icon={<AutoSeguroIcon size={20} color="currentColor" />} text="Vehículos Seguros" collapsed={collapsed} />
+                    <SidebarLink to="/dashboard/personas" icon={<Users size={18} />} text="Personas" collapsed={collapsed} />
+                    <SidebarLink to="/dashboard/conductores" icon={<Icon iconNode={steeringWheel} size={18} />} text="Conductores" collapsed={collapsed} />
+                    <SidebarLink to="/dashboard/aseguradoras" icon={<ShieldCheck size={18} />} text="Aseguradoras" collapsed={collapsed} />
+                    <SidebarLink to="/dashboard/asociaciones" icon={<Handshake size={18} />} text="Asociaciones" collapsed={collapsed} />
                 </nav>
             </aside>
 
@@ -116,7 +111,7 @@ export default function DashboardLayout() {
                     <HeaderDianmico />
 
                     {/* USUARIO */}
-                    <div className="relative">
+                    <div className="relative" ref={menuRef}>
                         <button
                             onClick={() => setOpenUserMenu(!openUserMenu)}
                             className="flex items-center gap-2 bg-gray-50 px-3 py-2 rounded-2xl hover:bg-gray-100 transition border border-gray-200"
@@ -127,15 +122,24 @@ export default function DashboardLayout() {
                                         {user ? user.name : "Usuario"}
                                     </span>
                                 </p>
-                                <p className="text-xs text-gray-500 font-light">
+                                <p className="text-xs text-gray-500 font-light capitalize">
                                     {user ? user.role : 'Invitado'}
                                 </p>
                             </div>
 
-                            {/* Avatar simple como en image_0.png */}
-                            <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center text-blue-700 shrink-0">
-                                <User size={17} />
-                            </div>
+                            {/* AVATAR DINÁMICO */}
+                            {user?.foto ? (
+                                <img 
+                                    src={user.foto} 
+                                    alt="Perfil" 
+                                    referrerPolicy="no-referrer"
+                                    className="w-8 h-8 rounded-full object-cover shrink-0 shadow-sm border border-slate-200"
+                                />
+                            ) : (
+                                <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center text-blue-700 shrink-0">
+                                    <User size={17} />
+                                </div>
+                            )}
 
                             {/* Flecha */}
                             <span className="text-gray-400">
@@ -156,14 +160,17 @@ export default function DashboardLayout() {
                                     Ver perfil
                                 </NavLink>
 
-                                <NavLink
-                                    to="/dashboard/cambiar-password"
-                                    className="flex items-center gap-3 w-full px-4 py-3 hover:bg-gray-100 text-sm text-slate-700"
-                                    onClick={() => setOpenUserMenu(false)}
-                                >
-                                    <Lock size={16} className="text-blue-600" />
-                                    Cambiar contraseña
-                                </NavLink>
+                                {/* 🔥 CONDICIONAL USANDO metodoLogin EN VEZ DE LA FOTO */}
+                                {metodoLogin !== 'GOOGLE' && (
+                                    <NavLink
+                                        to="/dashboard/cambiar-password"
+                                        className="flex items-center gap-3 w-full px-4 py-3 hover:bg-gray-100 text-sm text-slate-700"
+                                        onClick={() => setOpenUserMenu(false)}
+                                    >
+                                        <Lock size={16} className="text-blue-600" />
+                                        Cambiar contraseña
+                                    </NavLink>
+                                )}
 
                                 <div className="border-t border-slate-100 my-1"></div>
 
@@ -174,7 +181,7 @@ export default function DashboardLayout() {
                                     }}
                                     className="flex items-center gap-3 w-full px-4 py-3 hover:bg-red-50 text-sm text-red-600 transition-colors font-medium"
                                 >
-                                    <LogOut size={24} />
+                                    <LogOut size={18} />
                                     Cerrar sesión
                                 </button>
 
@@ -193,7 +200,7 @@ export default function DashboardLayout() {
     );
 }
 
-// SidebarLink modificado para soportar ambos estados de colapso y estilo de imagen
+// SidebarLink modificado
 function SidebarLink({ to, icon, text, collapsed }) {
     return (
         <NavLink
@@ -203,8 +210,8 @@ function SidebarLink({ to, icon, text, collapsed }) {
                 ${collapsed ? 'justify-center p-2.5' : 'p-2.5'}
                 ${isActive
                     ? collapsed
-                        ? "bg-blue-600 text-white" // Bloque azul sólido para el icono colapsado como en image_2.png
-                        : "bg-[#131F3E] text-blue-400" // Bloque rectangular redondeado con texto azul brillante como en image_0.png
+                        ? "bg-blue-600 text-white" 
+                        : "bg-[#131F3E] text-blue-400" 
                     : "hover:bg-[#131F3E]/50 text-slate-400 hover:text-slate-200"}`
             }
         >
