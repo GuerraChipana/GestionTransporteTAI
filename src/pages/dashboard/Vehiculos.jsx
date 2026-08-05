@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Edit, Power, PowerOff, BusFront, Eye } from "lucide-react";
-import { listarVehiculos, cambiarEstadoVehiculo } from "../../services/vehiculoService";
+// Importamos la nueva función
+import { listarVehiculosPaginados, cambiarEstadoVehiculo } from "../../services/vehiculoService";
 import ModalVerVehiculo from "../../features/vehiculos/ModalVerVehiculo.jsx";
 import ModalCambioEstado from "../../components/ui/ModalCambioEstado";
 import ModalVehiculo from "../../features/vehiculos/ModalVehiculo.jsx";
@@ -8,68 +9,76 @@ import ModalVehiculo from "../../features/vehiculos/ModalVehiculo.jsx";
 import TableToolbar from "../../components/ui/TableToolbar.jsx";
 import TablePagination from "../../components/ui/TablePagination.jsx";
 
-// 1. IMPORTAMOS SONNER
 import { toast } from "sonner";
 
 export default function Vehiculos() {
   const [vehiculos, setVehiculos] = useState([]);
   const [loading, setLoading] = useState(false);
 
-  // --- ESTADOS DE TABLA (Búsqueda, Filtro y Paginación) ---
+  // --- ESTADOS DE TABLA Y PAGINACIÓN DEL SERVIDOR ---
   const [busqueda, setBusqueda] = useState("");
+  const [debouncedBusqueda, setDebouncedBusqueda] = useState(""); // Evita saturar el backend
   const [filtroEstado, setFiltroEstado] = useState("todos");
+  
+  // React usa base 1, pero Spring Boot usa base 0. Lo manejaremos al llamar la API.
   const [paginaActual, setPaginaActual] = useState(1);
-  const registrosPorPagina = 10;
+  const registrosPorPagina = 50; 
+  const [totalRegistros, setTotalRegistros] = useState(0);
+  const [totalPaginas, setTotalPaginas] = useState(1);
 
   const [modalFormOpen, setModalFormOpen] = useState(false);
   const [modalEstadoOpen, setModalEstadoOpen] = useState(false);
   const [modalVerOpen, setModalVerOpen] = useState(false);
-
   const [vehiculoSeleccionado, setVehiculoSeleccionado] = useState(null);
   const [loadingEstado, setLoadingEstado] = useState(false);
 
+  // --- EFECTO DEBOUCE PARA EL BUSCADOR ---
+  // Espera 500ms después de que el usuario deje de escribir para hacer la búsqueda
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedBusqueda(busqueda);
+      setPaginaActual(1); // Si busca algo nuevo, regresamos a la página 1
+    }, 500);
+    return () => clearTimeout(handler);
+  }, [busqueda]);
+
+  // Si cambia el filtro de estado, volvemos a la página 1
+  useEffect(() => {
+    setPaginaActual(1);
+  }, [filtroEstado]);
+
+  // --- CARGA DE DATOS DESDE EL BACKEND ---
   const cargarVehiculos = async () => {
     try {
       setLoading(true);
-      const data = await listarVehiculos();
-      setVehiculos(data);
+      // Spring Boot paginación empieza en 0, por eso enviamos paginaActual - 1
+      const data = await listarVehiculosPaginados(
+        paginaActual - 1, 
+        registrosPorPagina, 
+        debouncedBusqueda, 
+        filtroEstado
+      );
+      
+      // Asignamos la data limpia que viene de PaginaResponse<T>
+      setVehiculos(data.contenido);
+      setTotalRegistros(data.totalElementos);
+      setTotalPaginas(data.totalPaginas);
     } catch (error) {
       console.error("Error al cargar vehículos", error);
+      toast.error("Error de conexión al cargar la flota.");
     } finally {
       setLoading(false);
     }
   };
 
+  // Se ejecuta cada vez que cambie la página, la búsqueda o el filtro
   useEffect(() => {
     cargarVehiculos();
-  }, []);
+  }, [paginaActual, debouncedBusqueda, filtroEstado]);
 
-  // Resetear a la página 1 si cambian los filtros
-  useEffect(() => {
-    setPaginaActual(1);
-  }, [busqueda, filtroEstado]);
-
-  // --- LÓGICA DE FILTRADO (Placa + Estado) ---
-  const vehiculosFiltrados = vehiculos.filter((v) => {
-    const termino = busqueda.toLowerCase();
-
-    // Filtro por placa
-    const coincideBusqueda = v.placa?.toLowerCase().includes(termino);
-
-    // Filtro por estado
-    const coincideEstado =
-      filtroEstado === "todos" ? true :
-        filtroEstado === "activos" ? v.estado === 1 :
-          v.estado === 0;
-
-    return coincideBusqueda && coincideEstado;
-  });
-
-  // --- LÓGICA DE PAGINACIÓN ---
-  const indiceUltimoRegistro = paginaActual * registrosPorPagina;
-  const indicePrimerRegistro = indiceUltimoRegistro - registrosPorPagina;
-  const vehiculosPaginados = vehiculosFiltrados.slice(indicePrimerRegistro, indiceUltimoRegistro);
-  const totalPaginas = Math.ceil(vehiculosFiltrados.length / registrosPorPagina) || 1;
+  // Cálculos visuales para la paginación
+  const indicePrimerRegistro = (paginaActual - 1) * registrosPorPagina;
+  const indiceUltimoRegistro = indicePrimerRegistro + vehiculos.length;
 
   // Handlers Modales
   const handleOpenCrear = () => {
@@ -92,20 +101,18 @@ export default function Vehiculos() {
     setModalVerOpen(true);
   };
 
-  // --- HANDLER CAMBIO DE ESTADO ACTUALIZADO ---
   const confirmarCambioEstado = async (datosEstado) => {
     try {
       setLoadingEstado(true);
       await cambiarEstadoVehiculo(vehiculoSeleccionado.idVehi, datosEstado);
 
       setModalEstadoOpen(false);
-      cargarVehiculos();
+      cargarVehiculos(); // Recarga la tabla actual
 
       const accion = datosEstado.estado === 1 ? "activado" : "dado de baja";
       toast.success(`Vehículo ${accion} exitosamente.`);
-
     } catch (error) {
-      setModalEstadoOpen(false); // El interceptor ya muestra la alerta roja
+      setModalEstadoOpen(false); 
     } finally {
       setLoadingEstado(false);
     }
@@ -113,8 +120,6 @@ export default function Vehiculos() {
 
   return (
     <div className="p-6 animate-[fadeIn_0.3s_ease-out]">
-
-      {/* Uso de nuestro componente reutilizable de cabecera */}
       <TableToolbar
         busqueda={busqueda}
         setBusqueda={setBusqueda}
@@ -122,13 +127,10 @@ export default function Vehiculos() {
         setFiltroEstado={setFiltroEstado}
         onAdd={handleOpenCrear}
         addLabel="Registrar Vehículo"
-        searchPlaceholder="Buscar por placa..."
+        searchPlaceholder="Buscar por placa o marca..."
       />
 
-      {/* Contenedor Principal de la Tabla */}
       <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-
-        {/* Tabla de Datos */}
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse whitespace-nowrap">
             <thead className="bg-slate-50 text-slate-500 text-[11px] uppercase font-bold tracking-wider border-b border-slate-200">
@@ -148,11 +150,11 @@ export default function Vehiculos() {
                   <td colSpan="7" className="p-8 text-center text-slate-500">
                     <div className="flex flex-col items-center justify-center">
                       <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mb-2"></div>
-                      <p>Cargando flota...</p>
+                      <p>Cargando flota desde el servidor...</p>
                     </div>
                   </td>
                 </tr>
-              ) : vehiculosPaginados.length === 0 ? (
+              ) : vehiculos.length === 0 ? (
                 <tr>
                   <td colSpan="7" className="p-10 text-center text-slate-500">
                     <BusFront size={48} className="mx-auto text-slate-300 mb-3" />
@@ -160,9 +162,10 @@ export default function Vehiculos() {
                     <p className="text-sm">Intenta con otros términos de búsqueda o filtros.</p>
                   </td>
                 </tr>
-              ) : vehiculosPaginados.map((v, index) => (
+              ) : vehiculos.map((v, index) => (
                 <tr key={v.idVehi} className="hover:bg-slate-50 transition-colors group">
                   <td className="p-4 text-sm font-medium text-slate-600">
+                    {/* El número de fila es dinámico basado en la página actual */}
                     {indicePrimerRegistro + index + 1}
                   </td>
                   <td className="p-4">
@@ -217,12 +220,12 @@ export default function Vehiculos() {
         </div>
       </div>
 
-      {/* Uso de nuestro componente reutilizable de Paginación */}
+      {/* Paginador alimentado por el backend */}
       {!loading && (
         <TablePagination
           paginaActual={paginaActual}
           totalPaginas={totalPaginas}
-          totalRegistros={vehiculosFiltrados.length}
+          totalRegistros={totalRegistros}
           indicePrimerRegistro={indicePrimerRegistro}
           indiceUltimoRegistro={indiceUltimoRegistro}
           setPaginaActual={setPaginaActual}

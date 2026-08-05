@@ -18,10 +18,37 @@ const getMultipartHeaders = () => {
   };
 };
 
+// 🔥 1. FUNCIÓN PARA LA TABLA (Paginación Inteligente)
+export const listarVehiculosPaginados = async (pagina = 0, tamano = 50, busqueda = "", filtroEstado = "todos") => {
+  try {
+    let url = API_URL;
+    const params = new URLSearchParams({ pagina, tamano });
+
+    if (busqueda.trim() !== "") {
+      url = `${API_URL}/buscar`;
+      params.append("termino", busqueda.trim());
+    } else if (filtroEstado === "activos") {
+      url = `${API_URL}/estado/1`;
+    } else if (filtroEstado === "inactivos") {
+      url = `${API_URL}/estado/0`;
+    }
+
+    const response = await axios.get(`${url}?${params.toString()}`, getAuthHeaders());
+    return response.data.data; // Devuelve el PaginaResponse completo
+  } catch (error) {
+    throw error.response?.data || error;
+  }
+};
+
+// 🔥 2. FUNCIÓN RESTAURADA PARA LOS MODALES (Selects)
 export const listarVehiculos = async () => {
   try {
-    const response = await axios.get(API_URL, getAuthHeaders());
-    return response.data.data; 
+    // Llamamos al endpoint de activos pidiendo 1000 registros (suficiente para un Select)
+    const response = await axios.get(`${API_URL}/activos?pagina=0&tamano=1000`, getAuthHeaders());
+    
+    // IMPORTANTE: Devolvemos SOLAMENTE el array "contenido". 
+    // Así, los modales antiguos siguen recibiendo un array de vehículos y no se rompen.
+    return response.data.data.contenido; 
   } catch (error) {
     throw error.response?.data || error;
   }
