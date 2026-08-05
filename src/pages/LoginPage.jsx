@@ -1,267 +1,335 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Login, LoginGoogle } from "../services/auth";
-import { Mail, Lock, Eye, EyeOff, Sun, Moon, AlertCircle } from "lucide-react";
+import {
+  Mail,
+  Lock,
+  Eye,
+  EyeOff,
+  Sun,
+  Moon,
+  AlertCircle,
+  Loader2,
+} from "lucide-react";
 import { useTheme } from "../context/ThemeContext";
 import fondo from "/fondo-de-portada.webp";
 import LogoLogin from "../assets/login.webp";
 import { toast } from "sonner";
-
-// Importamos el Botón de Google
 import { GoogleLogin } from "@react-oauth/google";
 
 export default function LoginPage() {
-  const [showPassword, setShowPassword] = useState(false);
+  const navigate = useNavigate();
   const { dark, toggleTheme } = useTheme();
+
+  // Estados del formulario
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const navigate = useNavigate();
+  const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+
+  // Estados de carga
+  const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const isAnyLoading = isLoading || isGoogleLoading;
+
+  // --- HELPERS DE OPTIMIZACIÓN --- 
+  const extraerToken = (res) => res?.data?.data?.token || res?.data?.token || res?.token;
+
+  const manejarExitoLogin = (token, metodo) => {
+    if (token) {
+      localStorage.setItem("token", token);
+      localStorage.setItem("metodoLogin", metodo);
+      toast.success("¡Bienvenido al Sistema!");
+      navigate("/dashboard");
+      return true;
+    }
+    return false;
+  };
 
   // --- LOGIN CLÁSICO ---
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (!email || !password) {
+      return setErrorMessage("Por favor, completa todos los campos.");
+    }
+
     setErrorMessage("");
+    setIsLoading(true);
 
     try {
-      const response = await Login({
-        correo: email,
-        contrasena: password,
-      });
+      const response = await Login({ correo: email, contrasena: password });
+      const token = extraerToken(response);
 
-      // 🔥 CORRECCIÓN: Buscamos el token en las diferentes capas, igual que con Google
-      const token =
-        response?.data?.data?.token || response?.data?.token || response?.token;
-
-      if (token) {
-        localStorage.setItem("token", token);
-        // 🔥 NUEVO: Guardamos que entró de forma clásica
-        localStorage.setItem("metodoLogin", "LOCAL");
-        toast.success("¡Bienvenido al Sistema!");
-        navigate("/dashboard");
-      } else {
-        setErrorMessage("Error al leer el token del servidor.");
+      if (!manejarExitoLogin(token, "LOCAL")) {
+        setErrorMessage("Error de conexión. Inténtalo de nuevo.");
       }
     } catch (error) {
       console.error("Error al iniciar sesión:", error);
       setErrorMessage("Correo o contraseña incorrectos");
+    } finally {
+      setIsLoading(false);
     }
   };
 
-  // --- 🔥 LOGIN CON GOOGLE ---
+  // --- LOGIN CON GOOGLE ---
   const handleGoogleSuccess = async (credentialResponse) => {
+    setErrorMessage("");
+    setIsGoogleLoading(true);
+
     try {
-      setIsGoogleLoading(true);
-      setErrorMessage("");
+      const response = await LoginGoogle({ token: credentialResponse.credential });
+      const tokenMunicipalidad = extraerToken(response);
 
-      // Enviamos el ID Token gigante a nuestro Spring Boot
-      const response = await LoginGoogle({
-        token: credentialResponse.credential,
-      });
-
-      // 🔥 ¡AQUÍ ESTABA EL DETALLE!
-      // Buscamos el token en las diferentes capas del JSON para ir a lo seguro
-      const tokenMunicipalidad =
-        response?.data?.data?.token || response?.data?.token || response?.token;
-
-      if (tokenMunicipalidad) {
-        localStorage.setItem("token", tokenMunicipalidad);
-        // 🔥 NUEVO: Guardamos que entró con Google
-        localStorage.setItem("metodoLogin", "GOOGLE");
-        toast.success("¡Bienvenido al Sistema!");
-        navigate("/dashboard");
-      } else {
+      if (!manejarExitoLogin(tokenMunicipalidad, "GOOGLE")) {
         console.error("Respuesta del servidor:", response);
-        toast.error("Error al leer el token del servidor.");
+        setErrorMessage("Ocurrió un problema al validar tu cuenta de Google.");
       }
     } catch (error) {
       console.error("Error con Google Auth:", error);
-      // El interceptor global lanzará el toast
     } finally {
       setIsGoogleLoading(false);
     }
   };
+
   return (
-    <div
-      className="min-h-screen w-full bg-cover bg-center flex items-center justify-center relative transition-all duration-500"
-      style={{ backgroundImage: `url(${fondo})` }}
-    >
-      {/* Overlay oscuro elegante */}
+    <>
+      <style>{`
+        @keyframes float {
+          0% { transform: translateY(0px); }
+          50% { transform: translateY(-12px); }
+          100% { transform: translateY(0px); }
+        }
+        @keyframes fade-in-up {
+          from { opacity: 0; transform: translateY(30px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-float { animation: float 2.5s ease-in-out infinite; }
+        .animate-fade-in-up { animation: fade-in-up 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+      `}</style>
+
       <div
-        className={`absolute inset-0 
-                ${dark ? "bg-black/70" : "bg-blue-900/70"} 
-                backdrop-blur-sm transition-all duration-500`}
-      />
-
-      {/* Contenedor principal */}
-      <div className="relative w-full max-w-6xl mx-4 grid md:grid-cols-2 rounded-3xl overflow-hidden shadow-2xl">
-        {/* PANEL IZQUIERDO (Branding) */}
+        className="min-h-screen w-full bg-cover bg-center flex items-center justify-center relative transition-all duration-700 antialiased"
+        style={{ backgroundImage: `url(${fondo})` }}  
+      >
+        {/* Overlay oscuro mejorado */}
         <div
-          className="hidden md:flex flex-col justify-center items-center 
-                    bg-gradient-to-br from-blue-900 to-blue-800 
+          className={`absolute inset-0 
+                ${dark ? "bg-black/80" : "bg-blue-950/70"} 
+                backdrop-blur-md transition-all duration-700`}
+        />
+
+        {/* Contenedor principal con animación de entrada */}
+        <div className="animate-fade-in-up relative w-full max-w-6xl mx-4 grid md:grid-cols-2 rounded-[2rem] overflow-hidden shadow-2xl bg-transparent ring-1 ring-white/10">
+          
+          {/* PANEL IZQUIERDO */}
+          <div
+            className="hidden md:flex flex-col justify-center items-center relative overflow-hidden
+                    bg-gradient-to-br from-blue-900 via-blue-800 to-blue-950 
                     text-white p-12"
-        >
-          <img
-            src={LogoLogin}
-            alt="Municipalidad"
-            className="w-80 mb-8 drop-shadow-lg"
-          />
+          >
+            {/* Brillo de fondo sutil */}
+            <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(circle_at_top_left,_var(--tw-gradient-stops))] from-blue-400/20 to-transparent pointer-events-none" />
 
-          <h2 className="text-3xl font-bold text-center">
-            Sistema de Transporte
-          </h2>
-
-          <p className="mt-4 text-blue-100 text-center max-w-sm">
-            Gestión y Control de Vehículos Menores (Mototaxis)
-          </p>
-
-          <div className="mt-10 h-1 w-20 bg-yellow-400 rounded-full"></div>
-        </div>
-
-        {/* PANEL DERECHO (Login) */}
-        <div
-          className={`p-10 md:p-14 flex flex-col justify-center 
-                    ${dark ? "bg-slate-900 text-white" : "bg-white text-slate-800"} 
-                    transition-colors duration-500`}
-        >
-          {/* Toggle theme */}
-          <div className="flex justify-end mb-6">
-            <button
-              onClick={toggleTheme}
-              className={`p-2 rounded-full transition 
-                            ${dark ? "bg-slate-700 hover:bg-slate-600" : "bg-slate-200 hover:bg-slate-300"}`}
-            >
-              {dark ? <Sun size={18} /> : <Moon size={18} />}
-            </button>
+            <img
+              src={LogoLogin}
+              alt="Municipalidad"
+              className="w-80 mb-10 drop-shadow-2xl animate-float z-10"
+            />
+            <h2 className="text-4xl font-extrabold text-center tracking-tight z-10">
+              Sistema de Transporte
+            </h2>
+            <p className="mt-4 text-blue-100/90 text-center max-w-sm font-medium leading-relaxed z-10">
+              Gestión y Control de Vehículos Menores (Mototaxis)
+            </p>
+            <div className="mt-10 h-1.5 w-20 bg-gradient-to-r from-yellow-300 to-yellow-500 rounded-full shadow-[0_0_15px_rgba(250,204,21,0.4)] z-10"></div>
           </div>
 
-          <h1 className="text-2xl font-bold">Iniciar Sesión</h1>
-
-          <p
-            className={`text-sm mt-2 
-                        ${dark ? "text-slate-400" : "text-slate-500"}`}
+          {/* PANEL DERECHO */}
+          <div
+            className={`p-10 md:p-14 flex flex-col justify-center 
+                    ${dark ? "bg-slate-900/95 text-white" : "bg-white/95 text-slate-800"} 
+                    backdrop-blur-xl transition-colors duration-500`}
           >
-            Acceso al sistema municipal
-          </p>
+            <div className="flex justify-end mb-6">
+              <button
+                onClick={toggleTheme}
+                aria-label="Alternar tema oscuro"
+                className={`p-3 rounded-full transition-all duration-300 transform hover:rotate-12 hover:scale-110
+                            ${dark ? "bg-slate-800 text-yellow-400 shadow-lg shadow-black/20" : "bg-slate-100 text-slate-600 shadow-md shadow-slate-200/50"}`}
+              >
+                {dark ? <Sun size={20} /> : <Moon size={20} />}
+              </button>
+            </div>
 
-          {errorMessage && (
-            <div
-              className={`mt-4 p-3 rounded-xl border text-sm flex items-center gap-2 transition-all duration-300
+            <div>
+              <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight">
+                Iniciar Sesión
+              </h1>
+              <p
+                className={`text-sm mt-2 font-medium ${dark ? "text-slate-400" : "text-slate-500"}`}
+              >
+                Acceso seguro al portal administrativo
+              </p>
+            </div>
+
+            {/* Alerta de Error animada */}
+            {errorMessage && (
+              <div
+                className={`mt-6 p-4 rounded-xl border text-sm flex items-center gap-3 animate-in fade-in slide-in-from-top-2
                           ${
                             dark
-                              ? "bg-red-900/40 border-red-700 text-red-300"
-                              : "bg-red-50 border-red-300 text-red-700"
+                              ? "bg-red-500/10 border-red-500/50 text-red-400 shadow-lg shadow-red-500/10"
+                              : "bg-red-50 border-red-200 text-red-600 shadow-md"
                           }`}
-            >
-              <AlertCircle size={18} />
-              <span>{errorMessage}</span>
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-6 mt-8">
-            {/* EMAIL */}
-            <div>
-              <label className="text-sm font-medium">Correo electrónico</label>
-              <div className="relative mt-2">
-                <Mail
-                  className="absolute left-3 top-3 text-slate-400"
-                  size={18}
-                />
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="usuario@gmail.com"
-                  className={`w-full pl-10 pr-4 py-3 rounded-xl border 
-                                    ${
-                                      dark
-                                        ? "bg-slate-800 border-slate-600 focus:ring-yellow-400"
-                                        : "bg-white border-slate-300 focus:ring-blue-600"
-                                    } 
-                                    focus:ring-2 outline-none transition`}
-                />
-              </div>
-            </div>
-
-            {/* PASSWORD */}
-            <div>
-              <label className="text-sm font-medium">Contraseña</label>
-              <div className="relative mt-2">
-                <Lock
-                  className="absolute left-3 top-3 text-slate-400"
-                  size={18}
-                />
-                <input
-                  type={showPassword ? "text" : "password"}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Ingrese su contraseña"
-                  className={`w-full pl-10 pr-10 py-3 rounded-xl border 
-                                    ${
-                                      dark
-                                        ? "bg-slate-800 border-slate-600 focus:ring-yellow-400"
-                                        : "bg-white border-slate-300 focus:ring-blue-600"
-                                    } 
-                                    focus:ring-2 outline-none transition`}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-3 text-slate-400 hover:text-slate-600"
-                >
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
-              </div>
-            </div>
-
-            {/* BOTÓN LOGIN CLÁSICO */}
-            <button
-              type="submit"
-              className="w-full py-3 rounded-xl 
-                            bg-yellow-400 hover:bg-yellow-500 
-                            text-slate-900 font-bold 
-                            shadow-lg transition"
-            >
-              Ingresar al Sistema
-            </button>
-          </form>
-
-          {/* 🔥 SECCIÓN GOOGLE LOGIN 🔥 */}
-          <div className="mt-8">
-            <div className="relative flex items-center justify-center mb-6">
-              <div
-                className={`absolute w-full border-t ${dark ? "border-slate-700" : "border-slate-200"}`}
-              ></div>
-              <span
-                className={`relative px-4 text-sm font-medium ${dark ? "bg-slate-900 text-slate-500" : "bg-white text-slate-400"}`}
               >
-                O ingresar con
-              </span>
-            </div>
+                <AlertCircle size={20} className="shrink-0" />
+                <span className="font-semibold">{errorMessage}</span>
+              </div>
+            )}
 
-            <div className="flex flex-col items-center justify-center w-full">
-              {isGoogleLoading ? (
-                <div className="flex items-center gap-2 text-blue-500 font-medium animate-pulse">
-                  <div className="w-5 h-5 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
-                  Autenticando con Google...
+            <form onSubmit={handleSubmit} className="space-y-6 mt-8">
+              {/* EMAIL */}
+              <div className="space-y-2">
+                <label className="text-sm font-bold tracking-wide uppercase text-slate-500 ml-1">
+                  Correo electrónico
+                </label>
+                <div className="relative group">
+                  <Mail
+                    className={`absolute left-4 top-3.5 transition-all duration-300 ${dark ? "text-slate-500 group-focus-within:text-yellow-400" : "text-slate-400 group-focus-within:text-blue-600"}`}
+                    size={20}
+                  />
+                  <input
+                    type="email"
+                    required
+                    disabled={isAnyLoading}
+                    autoComplete="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="usuario@gmail.com"
+                    className={`w-full pl-12 pr-4 py-3.5 rounded-xl border font-medium text-sm
+                                    ${
+                                      dark
+                                        ? "bg-slate-800/50 border-slate-700 focus:border-yellow-400 focus:ring-4 focus:ring-yellow-400/10 disabled:opacity-50"
+                                        : "bg-slate-50 border-slate-200 focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 disabled:bg-slate-100"
+                                    } outline-none transition-all duration-300 shadow-inner`}
+                  />
                 </div>
-              ) : (
-                <GoogleLogin
-                  onSuccess={handleGoogleSuccess}
-                  onError={() => {
-                    toast.error("El inicio de sesión fue cancelado o falló.");
-                  }}
-                  theme={dark ? "filled_black" : "outline"} // Se adapta a tu Dark Mode
-                  size="large"
-                  text="signin_with"
-                  shape="rectangular"
-                />
-              )}
+              </div>
+
+              {/* PASSWORD */}
+              <div className="space-y-2">
+                <div className="flex justify-between items-center ml-1">
+                  <label className="text-sm font-bold tracking-wide uppercase text-slate-500">
+                    Contraseña
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      toast.info(
+                        "Por favor, acércate a la oficina de TI de la Municipalidad para restablecer tu acceso.",
+                        { duration: 5000 },
+                      )
+                    }
+                    className={`text-xs font-bold transition-colors duration-300 hover:underline ${dark ? "text-yellow-400 hover:text-yellow-300" : "text-blue-600 hover:text-blue-800"}`}
+                  >
+                    ¿Olvidaste tu contraseña?
+                  </button>
+                </div>
+                <div className="relative group">
+                  <Lock
+                    className={`absolute left-4 top-3.5 transition-all duration-300 ${dark ? "text-slate-500 group-focus-within:text-yellow-400" : "text-slate-400 group-focus-within:text-blue-600"}`}
+                    size={20}
+                  />
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    required
+                    disabled={isAnyLoading}
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className={`w-full pl-12 pr-12 py-3.5 rounded-xl border font-medium tracking-widest text-sm
+                                    ${
+                                      dark
+                                        ? "bg-slate-800/50 border-slate-700 focus:border-yellow-400 focus:ring-4 focus:ring-yellow-400/10 disabled:opacity-50"
+                                        : "bg-slate-50 border-slate-200 focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 disabled:bg-slate-100"
+                                    } outline-none transition-all duration-300 shadow-inner`}
+                  />
+                  <button
+                    type="button"
+                    disabled={isAnyLoading}
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-4 top-3.5 text-slate-400 hover:text-slate-600 transition-colors disabled:opacity-50"
+                  >
+                    {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                  </button>
+                </div>
+              </div>
+
+              {/* BOTÓN LOGIN CLÁSICO */}
+              <button
+                type="submit"
+                disabled={isAnyLoading}
+                className={`w-full py-4 mt-2 rounded-xl font-extrabold flex items-center justify-center gap-2
+                          transition-all duration-300 transform
+                          ${
+                            isAnyLoading
+                              ? "bg-yellow-400/70 text-slate-700 cursor-not-allowed"
+                              : "bg-gradient-to-r from-yellow-400 to-yellow-500 hover:from-yellow-300 hover:to-yellow-400 hover:-translate-y-1 hover:shadow-xl hover:shadow-yellow-500/30 active:scale-95 text-slate-900"
+                          }`}
+              >
+                {isLoading ? (
+                  <>
+                    <Loader2 className="animate-spin" size={22} />
+                    <span>Autenticando...</span>
+                  </>
+                ) : (
+                  "Ingresar al Sistema"
+                )}
+              </button>
+            </form>
+
+            {/* SECCIÓN GOOGLE LOGIN */}
+            <div className="mt-10">
+              <div className="relative flex items-center justify-center mb-8">
+                <div
+                  className={`absolute w-full border-t ${dark ? "border-slate-800" : "border-slate-200"}`}
+                ></div>
+                <span
+                  className={`relative px-4 text-xs font-bold uppercase tracking-widest ${dark ? "bg-slate-900 text-slate-500" : "bg-white text-slate-400"}`}
+                >
+                  O continúa con
+                </span>
+              </div>
+
+              <div className="flex flex-col items-center justify-center w-full">
+                {isGoogleLoading ? (
+                  <div className="flex items-center gap-3 text-sm font-bold text-blue-500 animate-pulse">
+                    <Loader2 className="animate-spin" size={24} />
+                    <span>Conectando con Google...</span>
+                  </div>
+                ) : (
+                  <div
+                    className={`transition-all duration-300 transform hover:-translate-y-1 hover:shadow-xl rounded-md
+                    ${isLoading ? "opacity-50 pointer-events-none" : ""} 
+                    ${dark ? "hover:shadow-blue-500/10" : "hover:shadow-blue-600/20"}`}
+                  >
+                    <GoogleLogin
+                      onSuccess={handleGoogleSuccess}
+                      onError={() => toast.error("El inicio de sesión fue cancelado o falló.")}
+                      theme={dark ? "filled_black" : "outline"}
+                      size="large"
+                      text="continue_with"
+                      shape="rectangular"
+                    />
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
+    </>
   );
 }
