@@ -8,6 +8,7 @@ import ModalCambioEstado from "../../components/ui/ModalCambioEstado.jsx";
 import TableToolbar from "../../components/ui/TableToolbar.jsx";
 import TablePagination from "../../components/ui/TablePagination.jsx";
 import { toast } from "sonner";
+import RoleGuard from "../../components/auth/RoleGuard";
 
 export default function Empadronamientos() {
   const [empadronamientos, setEmpadronamientos] = useState([]);
@@ -173,14 +174,22 @@ export default function Empadronamientos() {
                       className="p-2 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors" title="Ver Detalles">
                       <Eye size={18} />
                     </button>
-                    <button onClick={() => handleOpenEditar(e.idEmpa)}
+                    <RoleGuard>
+<RoleGuard>
+<button onClick={() => handleOpenEditar(e.idEmpa)}
                       className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="Editar">
                       <Edit size={18} />
                     </button>
-                    <button onClick={() => handleOpenEstado(e)}
+</RoleGuard>
+</RoleGuard>
+                    <RoleGuard>
+<RoleGuard>
+<button onClick={() => handleOpenEstado(e)}
                       className={`p-2 rounded-lg transition-colors ${e.estado === 1 ? "text-slate-400 hover:text-rose-600 hover:bg-rose-50" : "text-slate-400 hover:text-blue-600 hover:bg-blue-50"}`} title="Cambiar Estado">
                       {e.estado === 1 ? <PowerOff size={18} /> : <Power size={18} />}
                     </button>
+</RoleGuard>
+</RoleGuard>
                   </td>
                 </tr>
               ))

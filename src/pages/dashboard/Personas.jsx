@@ -10,6 +10,7 @@ import TablePagination from "../../components/ui/TablePagination.jsx";
 
 // 1. IMPORTAMOS SONNER
 import { toast } from "sonner";
+import RoleGuard from "../../components/auth/RoleGuard";
 
 export default function Personas() {
   const [personas, setPersonas] = useState([]);
@@ -193,14 +194,22 @@ export default function Personas() {
                       className="p-2 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors" title="Ver Detalles">
                       <Eye size={18} />
                     </button>
-                    <button onClick={() => handleOpenEditar(p.idPers)}
+                    <RoleGuard>
+<RoleGuard>
+<button onClick={() => handleOpenEditar(p.idPers)}
                       className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="Editar">
                       <Edit size={18} />
                     </button>
-                    <button onClick={() => handleOpenEstado(p)}
+</RoleGuard>
+</RoleGuard>
+                    <RoleGuard>
+<RoleGuard>
+<button onClick={() => handleOpenEstado(p)}
                       className={`p-2 rounded-lg transition-colors ${p.estado === 1 ? "text-slate-400 hover:text-rose-600 hover:bg-rose-50" : "text-slate-400 hover:text-blue-600 hover:bg-blue-50"}`} title="Cambiar Estado">
                       {p.estado === 1 ? <PowerOff size={18} /> : <Power size={18} />}
                     </button>
+</RoleGuard>
+</RoleGuard>
                   </td>
                 </tr>
               ))

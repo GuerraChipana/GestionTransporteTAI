@@ -1,6 +1,5 @@
-import axios from "axios";
+import api from '../api/axiosInstance';
 
-const API_URL = import.meta.env.VITE_API_URL + "/busquedas";
 
 const getAuthHeaders = () => {
   const token = localStorage.getItem("token");
@@ -12,26 +11,24 @@ const getAuthHeaders = () => {
 
 export const buscarPorPlaca = async (data) => {
   try {
-    const response = await axios.post(
-      `${API_URL}/por-placa`,
+    const response = await api.post(
+      `${"/busquedas"}/por-placa`,
       data,
-      getAuthHeaders(),
     );
     return response.data;
   } catch (error) {
-    throw error.response?.data || error;
+    throw error;
   }
 };
 
 export const buscarPorPadron = async (data) => {
   try {
-    const response = await axios.post(
-      `${API_URL}/por-padron`,
+    const response = await api.post(
+      `${"/busquedas"}/por-padron`,
       data,
-      getAuthHeaders(),
     );
     return response.data;
   } catch (error) {
-    throw error.response?.data || error;
+    throw error;
   }
 };

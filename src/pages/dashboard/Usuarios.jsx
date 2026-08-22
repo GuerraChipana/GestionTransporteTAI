@@ -7,6 +7,7 @@ import ModalEstadoUsuario from "../../features/usuarios/ModalEstadoUsuario";
 // Importamos nuestros componentes reutilizables
 import TableToolbar from "../../components/ui/TableToolbar.jsx";
 import TablePagination from "../../components/ui/TablePagination.jsx";
+import RoleGuard from "../../components/auth/RoleGuard";
 
 export default function Usuarios() {
   const [usuarios, setUsuarios] = useState([]);
@@ -143,14 +144,18 @@ export default function Usuarios() {
                     </span>
                   </td>
                   <td className="p-4 flex items-center justify-center gap-2">
-                    <button onClick={() => handleAbrirModal(u.id_user)}
+                    <RoleGuard>
+<button onClick={() => handleAbrirModal(u.id_user)}
                       className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="Editar">
                       <Edit size={18} />
                     </button>
-                    <button onClick={() => handleAbrirEstado(u.id_user)}
+</RoleGuard>
+                    <RoleGuard>
+<button onClick={() => handleAbrirEstado(u.id_user)}
                       className={`p-2 rounded-lg transition-colors ${u.estado === 1 ? "text-slate-400 hover:text-rose-600 hover:bg-rose-50" : "text-slate-400 hover:text-emerald-600 hover:bg-emerald-50"}`} title="Cambiar Estado">
                       {u.estado === 1 ? <PowerOff size={18} /> : <Power size={18} />}
                     </button>
+</RoleGuard>
                   </td>
                 </tr>
               ))

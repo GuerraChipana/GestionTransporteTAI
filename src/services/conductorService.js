@@ -1,6 +1,5 @@
-import axios from "axios";
+import api from '../api/axiosInstance';
 
-const API_URL = import.meta.env.VITE_API_URL + "/conductores";
 
 const getAuthHeaders = () => {
   const token = localStorage.getItem("token");
@@ -11,53 +10,51 @@ const getAuthHeaders = () => {
 
 export const listarConductores = async () => {
   try {
-    const response = await axios.get(API_URL, getAuthHeaders());
-    return response.data.data;
+    const response = await api.get("/conductores");
+    return response.data?.data || response.data;
   } catch (error) {
-    throw error.response?.data || error;
+    throw error;
   }
 };
 
 export const obtenerConductorPorId = async (id) => {
   try {
-    const response = await axios.get(`${API_URL}/${id}`, getAuthHeaders());
-    return response.data.data;
+    const response = await api.get(`${"/conductores"}/${id}`);
+    return response.data?.data || response.data;
   } catch (error) {
-    throw error.response?.data || error;
+    throw error;
   }
 };
 
 export const crearConductor = async (data) => {
   try {
-    const response = await axios.post(API_URL, data, getAuthHeaders());
-    return response.data.data;
+    const response = await api.post("/conductores", data);
+    return response.data?.data || response.data;
   } catch (error) {
-    throw error.response?.data || error;
+    throw error;
   }
 };
 
 export const actualizarConductor = async (id, data) => {
   try {
-    const response = await axios.patch(
-      `${API_URL}/${id}`,
+    const response = await api.patch(
+      `${"/conductores"}/${id}`,
       data,
-      getAuthHeaders(),
     );
-    return response.data.data;
+    return response.data?.data || response.data;
   } catch (error) {
-    throw error.response?.data || error;
+    throw error;
   }
 };
 
 export const cambiarEstadoConductor = async (id, data) => {
   try {
-    const response = await axios.patch(
-      `${API_URL}/${id}/estado`,
+    const response = await api.patch(
+      `${"/conductores"}/${id}/estado`,
       data,
-      getAuthHeaders(),
     );
-    return response.data.data;
+    return response.data?.data || response.data;
   } catch (error) {
-    throw error.response?.data || error;
+    throw error;
   }
 };

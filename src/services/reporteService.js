@@ -1,7 +1,6 @@
-import axios from "axios";
+import api from '../api/axiosInstance';
 
 // Apuntamos al nuevo controlador de reportes
-const API_URL = import.meta.env.VITE_API_URL + "/reportes";
 
 // Tu función estándar para obtener el token
 const getAuthHeaders = () => {
@@ -14,11 +13,11 @@ const getAuthHeaders = () => {
 // --- 1. Obtener los contadores para las tarjetas ---
 export const obtenerDashboard = async () => {
   try {
-    const response = await axios.get(`${API_URL}/dashboard`, getAuthHeaders());
+    const response = await api.get(`${"/reportes"}/dashboard`);
     // CORRECCIÓN: Devolvemos response.data completo (que incluye success y data)
     return response.data;
   } catch (error) {
-    throw error.response?.data || error;
+    throw error;
   }
 };
 
@@ -30,7 +29,7 @@ export const descargarExcel = async (tipo) => {
       responseType: "blob", 
     };
 
-    const response = await axios.get(`${API_URL}/excel/${tipo}`, config);
+    const response = await api.get(`${"/reportes"}/excel/${tipo}`, config);
 
     const url = window.URL.createObjectURL(new Blob([response.data]));
     const link = document.createElement("a");

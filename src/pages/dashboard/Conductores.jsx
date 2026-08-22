@@ -11,6 +11,7 @@ import TablePagination from "../../components/ui/TablePagination.jsx";
 
 // 1. IMPORTAMOS SONNER
 import { toast } from "sonner";
+import RoleGuard from "../../components/auth/RoleGuard";
 
 export default function Conductores() {
   const [conductores, setConductores] = useState([]);
@@ -184,12 +185,20 @@ export default function Conductores() {
                       <button onClick={() => handleOpenVer(c)} className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors" title="Ver Detalles">
                         <Eye size={18} />
                       </button>
-                      <button onClick={() => handleOpenEditar(c.idConduc)} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="Editar">
+                      <RoleGuard>
+<RoleGuard>
+<button onClick={() => handleOpenEditar(c.idConduc)} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="Editar">
                         <Edit size={18} />
                       </button>
-                      <button onClick={() => handleOpenEstado(c)} className={`p-2 rounded-lg transition-colors ${c.estado === 1 ? "text-red-500 hover:bg-red-50" : "text-green-500 hover:bg-green-50"}`} title="Cambiar Estado">
+</RoleGuard>
+</RoleGuard>
+                      <RoleGuard>
+<RoleGuard>
+<button onClick={() => handleOpenEstado(c)} className={`p-2 rounded-lg transition-colors ${c.estado === 1 ? "text-red-500 hover:bg-red-50" : "text-green-500 hover:bg-green-50"}`} title="Cambiar Estado">
                         {c.estado === 1 ? <PowerOff size={18} /> : <Power size={18} />}
                       </button>
+</RoleGuard>
+</RoleGuard>
                     </td>
                   </tr>
                 );

@@ -40,9 +40,8 @@ export default function Reportes() {
       setLoading(true);
       const res = await obtenerDashboard();
 
-      if (res.success) {
-        setResumen(res.data);
-      }
+      const metricas = res.success !== undefined ? res.data : res;
+      if (metricas) setResumen(metricas);
     } catch (error) {
       console.error("Error al cargar el dashboard de reportes:", error);
     } finally {

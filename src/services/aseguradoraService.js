@@ -1,6 +1,5 @@
-import axios from "axios";
+import api from '../api/axiosInstance';
 
-const API_URL = import.meta.env.VITE_API_URL + "/aseguradoras";
 
 const getAuthHeaders = () => {
   const token = localStorage.getItem("token");
@@ -11,45 +10,45 @@ const getAuthHeaders = () => {
 
 export const listarAseguradoras = async () => {
   try {
-    const response = await axios.get(API_URL, getAuthHeaders());
-    return response.data.data; 
+    const response = await api.get("/aseguradoras");
+    return response.data?.data || response.data; 
   } catch (error) {
-    throw error.response?.data || error;
+    throw error;
   }
 };
 
 export const obtenerAseguradoraPorId = async (id) => {
   try {
-    const response = await axios.get(`${API_URL}/${id}`, getAuthHeaders());
-    return response.data.data; 
+    const response = await api.get(`${"/aseguradoras"}/${id}`);
+    return response.data?.data || response.data; 
   } catch (error) {
-    throw error.response?.data || error;
+    throw error;
   }
 };
 
 export const crearAseguradora = async (data) => {
   try {
-    const response = await axios.post(API_URL, data, getAuthHeaders());
-    return response.data.data; 
+    const response = await api.post("/aseguradoras", data);
+    return response.data?.data || response.data; 
   } catch (error) {
-    throw error.response?.data || error;
+    throw error;
   }
 };
 
 export const actualizarAseguradora = async (id, data) => {
   try {
-    const response = await axios.patch(`${API_URL}/${id}`, data, getAuthHeaders());
-    return response.data.data;
+    const response = await api.patch(`${"/aseguradoras"}/${id}`, data);
+    return response.data?.data || response.data;
   } catch (error) {
-    throw error.response?.data || error;
+    throw error;
   }
 };
 
 export const cambiarEstadoAseguradora = async (id, data) => {
   try {
-    const response = await axios.patch(`${API_URL}/${id}/estado`, data, getAuthHeaders());
-    return response.data.data;
+    const response = await api.patch(`${"/aseguradoras"}/${id}/estado`, data);
+    return response.data?.data || response.data;
   } catch (error) {
-    throw error.response?.data || error;
+    throw error;
   }
 };

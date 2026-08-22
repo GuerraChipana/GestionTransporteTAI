@@ -8,6 +8,7 @@ import ModalCambioEstado from "../../components/ui/ModalCambioEstado.jsx";
 import TableToolbar from "../../components/ui/TableToolbar.jsx";
 import TablePagination from "../../components/ui/TablePagination.jsx";
 import { toast } from "sonner";
+import RoleGuard from "../../components/auth/RoleGuard";
 
 export default function Tucs() {
   const [tucs, setTucs] = useState([]);
@@ -179,14 +180,22 @@ export default function Tucs() {
                       className="p-2 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors" title="Ver Detalles">
                       <Eye size={18} />
                     </button>
-                    <button onClick={() => handleOpenEditar(t.idTuc)}
+                    <RoleGuard>
+<RoleGuard>
+<button onClick={() => handleOpenEditar(t.idTuc)}
                       className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="Editar">
                       <Edit size={18} />
                     </button>
-                    <button onClick={() => handleOpenEstado(t)}
+</RoleGuard>
+</RoleGuard>
+                    <RoleGuard>
+<RoleGuard>
+<button onClick={() => handleOpenEstado(t)}
                       className={`p-2 rounded-lg transition-colors ${t.estado === 1 ? "text-slate-400 hover:text-rose-600 hover:bg-rose-50" : "text-slate-400 hover:text-emerald-600 hover:bg-emerald-50"}`} title="Cambiar Estado">
                       {t.estado === 1 ? <PowerOff size={18} /> : <Power size={18} />}
                     </button>
+</RoleGuard>
+</RoleGuard>
                   </td>
                 </tr>
               ))

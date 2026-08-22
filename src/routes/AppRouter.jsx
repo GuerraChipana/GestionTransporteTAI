@@ -59,7 +59,16 @@ export default function AppRouter() {
           <Route path="vehiculos-seguros" element={<VehiculosSeguros />} />
           <Route path="vehiculos" element={<Vehiculos />} />
           <Route path="conductores" element={<Conductores />} />
-          <Route path="reportes" element={<Reportes />} />
+          
+          {/* PROTEGIDO: Exportaciones masivas de datos */}
+          <Route
+            path="reportes"
+            element={
+              <PrivateRoute allowedRoles={['SUPERADMINISTRADOR', 'ADMINISTRADOR', 'MODERADOR']}>
+                <Reportes />
+              </PrivateRoute>
+            }
+          />
         </Route>
 
         {/* === RUTA NO EXISTE → REDIRIGE AL INICIO === */}

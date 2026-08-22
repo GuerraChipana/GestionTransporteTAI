@@ -1,6 +1,5 @@
-import axios from "axios";
+import api from '../api/axiosInstance';
 
-const API_URL = import.meta.env.VITE_API_URL + "/personas";
 
 const getAuthHeaders = () => {
   const token = localStorage.getItem("token"); // O como llames a tu token
@@ -13,44 +12,55 @@ const getAuthHeaders = () => {
 };
 
 export const listarPersonas = async () => {
-  const response = await axios.get(API_URL, getAuthHeaders());
-  return response.data.data;
+  const cached = sessionStorage.getItem('cache_personas_activos');
+  if (cached && cached !== "undefined") {
+    try {
+      return JSON.parse(cached);
+    } catch (e) {
+      sessionStorage.removeItem('cache_personas_activos');
+    }
+  }
+  const response = await api.get("/personas");
+  const personas = response.data?.data || response.data;
+  if (personas) sessionStorage.setItem('cache_personas_activos', JSON.stringify(personas));
+  return personas;
 };
 
+
 export const obtenerPersonaPorId = async (id) => {
-  const response = await axios.get(`${API_URL}/${id}`, getAuthHeaders());
-  return response.data.data;
+  const response = await api.get(`${"/personas"}/${id}`);
+  return response.data?.data || response.data;
 };
 
 export const crearPersona = async (personaData) => {
-  const response = await axios.post(API_URL, personaData, getAuthHeaders());
-  return response.data.data;
+  const response = await api.post("/personas", personaData);
+  sessionStorage.removeItem('cache_personas_activos');
+  return response.data?.data || response.data;
 };
 
 export const actualizarPersona = async (id, personaData) => {
-  const response = await axios.patch(
-    `${API_URL}/${id}`,
+  const response = await api.patch(
+    `${"/personas"}/${id}`,
     personaData,
-    getAuthHeaders(),
   );
-  return response.data.data;
+  sessionStorage.removeItem('cache_personas_activos');
+  return response.data?.data || response.data;
 };
 
 export const cambiarEstadoPersona = async (id, estadoData) => {
-  const response = await axios.patch(
-    `${API_URL}/${id}/estado`,
+  const response = await api.patch(
+    `${"/personas"}/${id}/estado`,
     estadoData,
-    getAuthHeaders(),
   );
-  return response.data.data;
+  sessionStorage.removeItem('cache_personas_activos');
+  return response.data?.data || response.data;
 };
 
 // Servicio especial para consultar RENIEC
 export const consultarReniec = async (dni, passwordConsulta) => {
-  const response = await axios.post(
-    `${API_URL}/reniec`,
+  const response = await api.post(
+    `${"/personas"}/reniec`,
     { dni, password_consulta: passwordConsulta },
-    getAuthHeaders(),
   );
-  return response.data.data;
+  return response.data?.data || response.data;
 };

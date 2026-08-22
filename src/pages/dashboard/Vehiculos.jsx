@@ -10,6 +10,7 @@ import TableToolbar from "../../components/ui/TableToolbar.jsx";
 import TablePagination from "../../components/ui/TablePagination.jsx";
 
 import { toast } from "sonner";
+import RoleGuard from "../../components/auth/RoleGuard";
 
 export default function Vehiculos() {
   const [vehiculos, setVehiculos] = useState([]);

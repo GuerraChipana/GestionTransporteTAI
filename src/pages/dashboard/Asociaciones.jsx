@@ -9,6 +9,7 @@ import TablePagination from "../../components/ui/TablePagination.jsx";
 
 // 1. IMPORTAMOS SONNER
 import { toast } from "sonner";
+import RoleGuard from "../../components/auth/RoleGuard";
 
 export default function Asociaciones() {
   const [asociaciones, setAsociaciones] = useState([]);
@@ -173,16 +174,24 @@ export default function Asociaciones() {
                     </span>
                   </td>
                   <td className="p-4 flex items-center justify-center gap-2">
-                    <button
+                    <RoleGuard>
+<RoleGuard>
+<button
                       onClick={() => handleOpenEditar(a.idAsoci)}
                       className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="Editar">
                       <Edit size={18} />
                     </button>
-                    <button
+</RoleGuard>
+</RoleGuard>
+                    <RoleGuard>
+<RoleGuard>
+<button
                       onClick={() => handleOpenEstado(a)}
                       className={`p-2 rounded-lg transition-colors ${a.estado === 1 ? "text-red-500 hover:bg-red-50" : "text-green-500 hover:bg-green-50"}`} title="Cambiar Estado">
                       {a.estado === 1 ? <PowerOff size={18} /> : <Power size={18} />}
                     </button>
+</RoleGuard>
+</RoleGuard>
                   </td>
                 </tr>
               ))

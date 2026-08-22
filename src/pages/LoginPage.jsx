@@ -54,8 +54,15 @@ export default function LoginPage() {
       return setErrorMessage("Por favor, completa todos los campos.");
     }
 
+    // Sanitización básica: Validar formato de correo
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      return setErrorMessage("Por favor, ingresa un correo electrónico válido.");
+    }
+
     setErrorMessage("");
     setIsLoading(true);
+
 
     try {
       const response = await Login({ correo: email, contrasena: password });
