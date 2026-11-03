@@ -16,6 +16,7 @@ export const getTokenData = () => {
     // Verificar expiración
     if (decoded.exp && decoded.exp < now) {
       localStorage.removeItem(TOKEN_KEY);
+      sessionStorage.clear();
       return null;
     }
 
@@ -33,6 +34,7 @@ export const getTokenData = () => {
   } catch (error) {
     console.error("Token inválido:", error);
     localStorage.removeItem(TOKEN_KEY);
+    sessionStorage.clear();
     return null;
   }
 };

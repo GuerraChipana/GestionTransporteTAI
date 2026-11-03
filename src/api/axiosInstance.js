@@ -27,6 +27,7 @@ api.interceptors.response.use(
     if (error.response && (error.response.status === 401 || error.response.status === 403)) {
       localStorage.removeItem("token");
       localStorage.removeItem("metodoLogin");
+      sessionStorage.clear(); // Limpiamos el caché de sesión al expirar el token
       if (window.location.pathname !== "/") {
         window.location.href = "/";
       }

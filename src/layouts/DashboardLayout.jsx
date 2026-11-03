@@ -28,6 +28,7 @@ export default function DashboardLayout() {
     const handleLogout = () => {
         localStorage.removeItem("token");
         localStorage.removeItem("metodoLogin"); // 🔥 Limpiamos la bandera al salir
+        sessionStorage.clear(); // 🔥 Limpiamos el caché de sesión
         navigate("/administracion-login", { replace: true });
     };
 

@@ -80,7 +80,8 @@ export default function Password() {
       // NUEVA LÓGICA: Verificar si el usuario cambió
       if (formData.usuario !== originalUsuario) {
         localStorage.removeItem('token');
-
+        localStorage.removeItem('metodoLogin');
+        sessionStorage.clear();
         navigate('/administracion-login', { replace: true });
         return;
       }

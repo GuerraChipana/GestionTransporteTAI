@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Login, LoginGoogle } from "../services/auth";
 import {
@@ -16,10 +16,17 @@ import fondo from "/fondo-de-portada.webp";
 import LogoLogin from "../assets/login.webp";
 import { toast } from "sonner";
 import { GoogleLogin } from "@react-oauth/google";
+import { getTokenData } from "../utils/tokenUtils";
 
 export default function LoginPage() {
   const navigate = useNavigate();
   const { dark, toggleTheme } = useTheme();
+
+  useEffect(() => {
+    if (getTokenData()) {
+      navigate("/dashboard", { replace: true });
+    }
+  }, [navigate]);
 
   // Estados del formulario
   const [email, setEmail] = useState("");

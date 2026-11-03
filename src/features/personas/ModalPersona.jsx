@@ -12,7 +12,7 @@ const formInicial = {
     apMaterno: "",
     telefono: "",
     ubigeo: "",
-    correo: "",
+    correo: '',
     domicilio: "",
     fotoBase64: "", // Se enviará al backend para guardarse en FTP
 };
@@ -106,12 +106,18 @@ export default function ModalPersona({ isOpen, onClose, personaId, onSuccess }) 
         e.preventDefault();
         setLoadingSubmit(true);
 
+        // Transformar el string vacío en null para evitar el conflicto en MySQL
+    const payload = {
+        ...formData,
+        correo: formData.correo.trim() === "" ? null : formData.correo
+    };
+
         try {
             if (isEdit) {
-                await actualizarPersona(personaId, formData);
+                await actualizarPersona(personaId, payload);
                 toast.success("Persona actualizada exitosamente.");
             } else {
-                await crearPersona(formData);
+                await crearPersona(payload);
                 toast.success("Persona registrada exitosamente.");
             }
             onSuccess();
