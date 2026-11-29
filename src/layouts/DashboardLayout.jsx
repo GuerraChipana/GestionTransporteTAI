@@ -2,7 +2,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { Outlet, NavLink } from "react-router-dom";
 import {
     LayoutDashboard, ChartNoAxesCombined, Car, Users, Menu, Icon,
-    User, Lock, ShieldCheck, LogOut, Handshake, NotepadText, UserStar, CardSim
+    User, Lock, ShieldCheck, Smartphone, LogOut, Handshake, NotepadText, UserStar, CardSim
 } from "lucide-react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { steeringWheel } from '@lucide/lab';
@@ -97,7 +97,6 @@ export default function DashboardLayout() {
                 <nav className="flex-1 px-3 py-3 space-y-2 overflow-y-auto [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-600 [&::-webkit-scrollbar-track]:bg-transparent"
                 >
                     <SidebarLink to="/dashboard" icon={<LayoutDashboard size={18} />} text="Inicio" collapsed={collapsed} end={true} />
-                    <SidebarLink to="/dashboard/sesiones" icon={<ShieldCheck size={18} />} text="Dispositivos y sesiones" collapsed={collapsed} />
                     <SidebarLink to="/dashboard/reportes" icon={<ChartNoAxesCombined size={18} />} text="Reportes" collapsed={collapsed} />
 
                     {isSuperOrAdmin && (
@@ -160,42 +159,34 @@ export default function DashboardLayout() {
 
                         {/* DROPDOWN */}
                         {openUserMenu && (
-                            <div className="absolute right-0 mt-3 w-56 bg-white rounded-xl shadow-lg py-2 z-50 border border-slate-100">
-
-                                <NavLink
-                                    to="/dashboard/perfil"
-                                    className="flex items-center gap-3 w-full px-4 py-3 hover:bg-gray-100 text-sm text-slate-700"
-                                    onClick={() => setOpenUserMenu(false)}
-                                >
-                                    <User size={18} className="text-blue-600" />
-                                    Ver perfil
-                                </NavLink>
-
-                                {/* 🔥 CONDICIONAL USANDO metodoLogin EN VEZ DE LA FOTO */}
-                                {metodoLogin !== 'GOOGLE' && (
-                                    <NavLink
-                                        to="/dashboard/cambiar-password"
-                                        className="flex items-center gap-3 w-full px-4 py-3 hover:bg-gray-100 text-sm text-slate-700"
-                                        onClick={() => setOpenUserMenu(false)}
-                                    >
-                                        <Lock size={16} className="text-blue-600" />
-                                        Cambiar contraseña
+                            <div className="absolute right-0 mt-3 w-72 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-slate-900/10 z-50">
+                                <div className="px-4 py-3 bg-slate-50 border-b border-slate-100">
+                                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Mi cuenta</p>
+                                    <p className="mt-1 text-sm font-semibold text-slate-800 truncate">{user?.name || "Usuario"}</p>
+                                    <p className="text-xs text-slate-500 capitalize">{user?.role || "Cuenta"}</p>
+                                </div>
+                                <div className="p-2">
+                                    <NavLink to="/dashboard/perfil" className={({ isActive }) => `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors ${isActive ? "bg-blue-50 text-blue-700" : "text-slate-700 hover:bg-slate-50"}`} onClick={() => setOpenUserMenu(false)}>
+                                        <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600"><User size={18} /></span>
+                                        <span className="font-medium">Ver perfil</span>
                                     </NavLink>
-                                )}
-
-                                <div className="border-t border-slate-100 my-1"></div>
-
-                                <button
-                                    onClick={() => {
-                                        handleLogout();
-                                        setOpenUserMenu(false);
-                                    }}
-                                    className="flex items-center gap-3 w-full px-4 py-3 hover:bg-red-50 text-sm text-red-600 transition-colors font-medium"
-                                >
-                                    <LogOut size={18} />
-                                    Cerrar sesión
-                                </button>
-
+                                    {metodoLogin !== "GOOGLE" && (
+                                        <NavLink to="/dashboard/cambiar-password" className={({ isActive }) => `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors ${isActive ? "bg-blue-50 text-blue-700" : "text-slate-700 hover:bg-slate-50"}`} onClick={() => setOpenUserMenu(false)}>
+                                            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600"><Lock size={17} /></span>
+                                            <span className="font-medium">Cambiar contraseña</span>
+                                        </NavLink>
+                                    )}
+                                    <NavLink to="/dashboard/sesiones" className={({ isActive }) => `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors ${isActive ? "bg-blue-50 text-blue-700" : "text-slate-700 hover:bg-slate-50"}`} onClick={() => setOpenUserMenu(false)}>
+                                        <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600"><Smartphone size={18} /></span>
+                                        <span className="flex-1"><span className="block font-medium">Dispositivos y sesiones</span><span className="block text-xs text-slate-400">Administra dónde has iniciado sesión</span></span>
+                                    </NavLink>
+                                </div>
+                                <div className="border-t border-slate-100 p-2">
+                                    <button onClick={() => { handleLogout(); setOpenUserMenu(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50">
+                                        <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-red-50"><LogOut size={18} /></span>
+                                        Cerrar sesión
+                                    </button>
+                                </div>
                             </div>
                         )}
                     </div>
