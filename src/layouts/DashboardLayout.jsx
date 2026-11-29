@@ -1,8 +1,9 @@
-import { useLocation, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Outlet, NavLink } from "react-router-dom";
 import {
     LayoutDashboard, ChartNoAxesCombined, Car, Users, Menu, Icon,
-    User, Lock, ShieldCheck, LogOut, Handshake, NotepadText, UserStar, CardSim
+    User, Lock, ShieldCheck, LogOut, Handshake, NotepadText, UserStar, CardSim,
+    MonitorSmartphone
 } from "lucide-react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { steeringWheel } from '@lucide/lab';
@@ -15,29 +16,21 @@ export default function DashboardLayout() {
     const navigate = useNavigate();
     const [collapsed, setCollapsed] = useState(false);
     const [openUserMenu, setOpenUserMenu] = useState(false);
-    
-    // Referencia para el menú del usuario (Click-Outside)
     const menuRef = useRef(null);
-    
     const user = getTokenData();
     const isSuperOrAdmin = user?.role === 'superadministrador' || user?.role === 'administrador';
-    
-    // 🔥 LEEMOS EL MÉTODO DE LOGIN DESDE EL NAVEGADOR
     const metodoLogin = localStorage.getItem("metodoLogin");
 
     const handleLogout = () => {
         localStorage.removeItem("token");
-        localStorage.removeItem("metodoLogin"); // 🔥 Limpiamos la bandera al salir
-        sessionStorage.clear(); // 🔥 Limpiamos el caché de sesión
+        localStorage.removeItem("metodoLogin");
+        sessionStorage.clear();
         navigate("/administracion-login", { replace: true });
     };
 
-    // Efecto para cerrar el menú si se hace clic fuera de él
     useEffect(() => {
         function handleClickOutside(event) {
-            if (menuRef.current && !menuRef.current.contains(event.target)) {
-                setOpenUserMenu(false);
-            }
+            if (menuRef.current && !menuRef.current.contains(event.target)) setOpenUserMenu(false);
         }
         document.addEventListener("mousedown", handleClickOutside);
         return () => document.removeEventListener("mousedown", handleClickOutside);
@@ -45,55 +38,25 @@ export default function DashboardLayout() {
 
     return (
         <div className="flex h-screen bg-slate-100 overflow-hidden font-sans">
-            <aside
-                className={`${collapsed ? "w-23.5" : "w-70"
-                    } bg-[#050B1D] text-slate-300 flex flex-col shadow-2xl transition-all duration-300 z-30`}
-            >
-                {/* HEADER SIDEBAR */}
+            <aside className={`${collapsed ? "w-23.5" : "w-70"} bg-[#050B1D] text-slate-300 flex flex-col shadow-2xl transition-all duration-300 z-30`}>
                 <div className="p-4 border-b border-[#131F3E]">
                     <div className="flex items-center justify-between">
-                        {!collapsed && (
-                            <div className="flex items-center gap-3">
-                                <img
-                                    src={logo}
-                                    alt="Logo Municipalidad"
-                                    className="w-12 h-14 object-contain"
-                                />
-                                <div className="leading-tight text-slate-200">
-                                    <h2 className="text-sm font-bold">Mun. Distrital</h2>
-                                    <p className="text-xs text-blue-300">TÚPAC AMARU INCA</p>
-                                </div>
+                        {!collapsed && <div className="flex items-center gap-3">
+                            <img src={logo} alt="Logo Municipalidad" className="w-12 h-14 object-contain" />
+                            <div className="leading-tight text-slate-200">
+                                <h2 className="text-sm font-bold">Mun. Distrital</h2>
+                                <p className="text-xs text-blue-300">TÚPAC AMARU INCA</p>
                             </div>
-                        )}
-
-                        {collapsed && (
-                            <div className="flex items-center justify-center w-full gap-2">
-                                <img
-                                    src={logo} alt="Logo Municipalidad"
-                                    className="w-10 h-12 object-contain"
-                                />
-                            </div>
-                        )}
-
-                        <button
-                            onClick={() => setCollapsed(!collapsed)}
-                            className="p-2 hover:bg-[#131F3E] rounded transition text-slate-400"
-                        >
-                            <Menu size={18} />
-                        </button>
+                        </div>}
+                        {collapsed && <div className="flex items-center justify-center w-full gap-2"><img src={logo} alt="Logo Municipalidad" className="w-10 h-12 object-contain" /></div>}
+                        <button onClick={() => setCollapsed(!collapsed)} className="p-2 hover:bg-[#131F3E] rounded transition text-slate-400"><Menu size={18} /></button>
                     </div>
                 </div>
 
-                {/* NAVEGACIÓN */}
-                <nav className="flex-1 px-3 py-3 space-y-2 overflow-y-auto [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-600 [&::-webkit-scrollbar-track]:bg-transparent"
-                >
+                <nav className="flex-1 px-3 py-3 space-y-2 overflow-y-auto [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-600 [&::-webkit-scrollbar-track]:bg-transparent">
                     <SidebarLink to="/dashboard" icon={<LayoutDashboard size={18} />} text="Inicio" collapsed={collapsed} end={true} />
                     <SidebarLink to="/dashboard/reportes" icon={<ChartNoAxesCombined size={18} />} text="Reportes" collapsed={collapsed} />
-
-                    {isSuperOrAdmin && (
-                        <SidebarLink to="/dashboard/usuarios" icon={<UserStar size={18} />} text="Usuarios" collapsed={collapsed} />
-                    )}
-
+                    {isSuperOrAdmin && <SidebarLink to="/dashboard/usuarios" icon={<UserStar size={18} />} text="Usuarios" collapsed={collapsed} />}
                     <SidebarLink to="/dashboard/empadronamientos" icon={<NotepadText size={18} />} text="Empadronamientos" collapsed={collapsed} />
                     <SidebarLink to="/dashboard/tucs" icon={<CardSim size={18} />} text="TUC" collapsed={collapsed} />
                     <SidebarLink to="/dashboard/vehiculos" icon={<Car size={18} />} text="Vehículos" collapsed={collapsed} />
@@ -105,121 +68,52 @@ export default function DashboardLayout() {
                 </nav>
             </aside>
 
-            {/* CONTENIDO PRINCIPAL */}
             <main className="flex-1 flex flex-col overflow-hidden">
                 <header className="h-16 bg-white shadow-md flex items-center justify-between px-8 relative">
-
                     <HeaderDianmico />
-
-                    {/* USUARIO */}
                     <div className="relative" ref={menuRef}>
-                        <button
-                            onClick={() => setOpenUserMenu(!openUserMenu)}
-                            className="flex items-center gap-2 bg-gray-50 px-3 py-2 rounded-2xl hover:bg-gray-100 transition border border-gray-200"
-                        >
+                        <button onClick={() => setOpenUserMenu(!openUserMenu)} className="flex items-center gap-2 bg-gray-50 px-3 py-2 rounded-2xl hover:bg-gray-100 transition border border-gray-200">
                             <div className="text-right">
-                                <p className="text-sm font-medium">
-                                    Hola, <span className="text-blue-600 font-semibold">
-                                        {user ? user.name : "Usuario"}
-                                    </span>
-                                </p>
-                                <p className="text-xs text-gray-500 font-light capitalize">
-                                    {user ? user.role : 'Invitado'}
-                                </p>
+                                <p className="text-sm font-medium">Hola, <span className="text-blue-600 font-semibold">{user ? user.name : "Usuario"}</span></p>
+                                <p className="text-xs text-gray-500 font-light capitalize">{user ? user.role : 'Invitado'}</p>
                             </div>
-
-                            {/* AVATAR DINÁMICO */}
-                            {user?.foto ? (
-                                <img 
-                                    src={user.foto} 
-                                    alt="Perfil" 
-                                    referrerPolicy="no-referrer"
-                                    className="w-8 h-8 rounded-full object-cover shrink-0 shadow-sm border border-slate-200"
-                                />
-                            ) : (
-                                <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center text-blue-700 shrink-0">
-                                    <User size={17} />
-                                </div>
-                            )}
-
-                            {/* Flecha */}
-                            <span className="text-gray-400">
-                                {openUserMenu ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-                            </span>
+                            {user?.foto ? <img src={user.foto} alt="Perfil" referrerPolicy="no-referrer" className="w-8 h-8 rounded-full object-cover shrink-0 shadow-sm border border-slate-200" /> :
+                                <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center text-blue-700 shrink-0"><User size={17} /></div>}
+                            <span className="text-gray-400">{openUserMenu ? <ChevronUp size={14} /> : <ChevronDown size={14} />}</span>
                         </button>
 
-                        {/* DROPDOWN */}
-                        {openUserMenu && (
-                            <div className="absolute right-0 mt-3 w-56 bg-white rounded-xl shadow-lg py-2 z-50 border border-slate-100">
-
-                                <NavLink
-                                    to="/dashboard/perfil"
-                                    className="flex items-center gap-3 w-full px-4 py-3 hover:bg-gray-100 text-sm text-slate-700"
-                                    onClick={() => setOpenUserMenu(false)}
-                                >
-                                    <User size={18} className="text-blue-600" />
-                                    Ver perfil
-                                </NavLink>
-
-                                {/* 🔥 CONDICIONAL USANDO metodoLogin EN VEZ DE LA FOTO */}
-                                {metodoLogin !== 'GOOGLE' && (
-                                    <NavLink
-                                        to="/dashboard/cambiar-password"
-                                        className="flex items-center gap-3 w-full px-4 py-3 hover:bg-gray-100 text-sm text-slate-700"
-                                        onClick={() => setOpenUserMenu(false)}
-                                    >
-                                        <Lock size={16} className="text-blue-600" />
-                                        Cambiar contraseña
-                                    </NavLink>
-                                )}
-
-                                <div className="border-t border-slate-100 my-1"></div>
-
-                                <button
-                                    onClick={() => {
-                                        handleLogout();
-                                        setOpenUserMenu(false);
-                                    }}
-                                    className="flex items-center gap-3 w-full px-4 py-3 hover:bg-red-50 text-sm text-red-600 transition-colors font-medium"
-                                >
-                                    <LogOut size={18} />
-                                    Cerrar sesión
-                                </button>
-
-                            </div>
-                        )}
+                        {openUserMenu && <div className="absolute right-0 mt-3 w-60 bg-white rounded-xl shadow-lg py-2 z-50 border border-slate-100">
+                            <NavLink to="/dashboard/perfil" className="flex items-center gap-3 w-full px-4 py-3 hover:bg-gray-100 text-sm text-slate-700" onClick={() => setOpenUserMenu(false)}>
+                                <User size={18} className="text-blue-600" /> Ver perfil
+                            </NavLink>
+                            <NavLink to="/dashboard/sesiones" className="flex items-center gap-3 w-full px-4 py-3 hover:bg-gray-100 text-sm text-slate-700" onClick={() => setOpenUserMenu(false)}>
+                                <MonitorSmartphone size={18} className="text-blue-600" /> Dispositivos y sesiones
+                            </NavLink>
+                            {metodoLogin !== 'GOOGLE' && <NavLink to="/dashboard/cambiar-password" className="flex items-center gap-3 w-full px-4 py-3 hover:bg-gray-100 text-sm text-slate-700" onClick={() => setOpenUserMenu(false)}>
+                                <Lock size={16} className="text-blue-600" /> Cambiar contraseña
+                            </NavLink>}
+                            <div className="border-t border-slate-100 my-1"></div>
+                            <button onClick={() => { handleLogout(); setOpenUserMenu(false); }} className="flex items-center gap-3 w-full px-4 py-3 hover:bg-red-50 text-sm text-red-600 transition-colors font-medium">
+                                <LogOut size={18} /> Cerrar sesión
+                            </button>
+                        </div>}
                     </div>
                 </header>
 
                 <section className="flex-1 overflow-y-auto p-4 md:p-6 bg-slate-100">
-                    <div className="bg-white rounded-2xl shadow-sm p-6 min-h-full w-full max-w-[1600px] mx-auto border border-slate-200">
-                        <Outlet />
-                    </div>
+                    <div className="bg-white rounded-2xl shadow-sm p-6 min-h-full w-full max-w-[1600px] mx-auto border border-slate-200"><Outlet /></div>
                 </section>
             </main>
         </div>
     );
 }
 
-// SidebarLink modificado
-function SidebarLink({ to, icon, text, collapsed }) {
-    return (
-        <NavLink
-            to={to}
-            className={({ isActive }) =>
-                `flex items-center gap-3 rounded-lg transition duration-200 group
-                ${collapsed ? 'justify-center p-2.5' : 'p-2.5'}
-                ${isActive
-                    ? collapsed
-                        ? "bg-blue-600 text-white" 
-                        : "bg-[#131F3E] text-blue-400" 
-                    : "hover:bg-[#131F3E]/50 text-slate-400 hover:text-slate-200"}`
-            }
-        >
-            <div className={`transition-all duration-300 ${collapsed ? 'scale-110' : ''}`}>
-                {icon}
-            </div>
-            {!collapsed && <span className="font-medium">{text}</span>}
-        </NavLink>
-    );
+function SidebarLink({ to, icon, text, collapsed, end }) {
+    return <NavLink to={to} end={end} className={({ isActive }) =>
+        `flex items-center gap-3 rounded-lg transition duration-200 group ${collapsed ? 'justify-center p-2.5' : 'p-2.5'} ${isActive
+            ? collapsed ? "bg-blue-600 text-white" : "bg-[#131F3E] text-blue-400"
+            : "hover:bg-[#131F3E]/50 text-slate-400 hover:text-slate-200"}`}>
+        <div className={`transition-all duration-300 ${collapsed ? 'scale-110' : ''}`}>{icon}</div>
+        {!collapsed && <span className="font-medium">{text}</span>}
+    </NavLink>;
 }
