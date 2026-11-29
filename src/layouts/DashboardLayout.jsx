@@ -9,6 +9,7 @@ import { steeringWheel } from '@lucide/lab';
 import { useState, useEffect, useRef } from "react";
 import logo from "/escudo-icon.ico";
 import { getTokenData } from "../utils/tokenUtils";
+import { LogoutCurrentSession } from "../services/auth";
 import { AutoSeguroIcon, HeaderDianmico } from "../components/layout/funcionExtra.jsx";
 
 export default function DashboardLayout() {
@@ -25,11 +26,19 @@ export default function DashboardLayout() {
     // 🔥 LEEMOS EL MÉTODO DE LOGIN DESDE EL NAVEGADOR
     const metodoLogin = localStorage.getItem("metodoLogin");
 
-    const handleLogout = () => {
-        localStorage.removeItem("token");
-        localStorage.removeItem("metodoLogin"); // 🔥 Limpiamos la bandera al salir
-        sessionStorage.clear(); // 🔥 Limpiamos el caché de sesión
-        navigate("/administracion-login", { replace: true });
+    const handleLogout = async () => {
+        try {
+            await LogoutCurrentSession();
+        } catch (error) {
+            console.warn("No se pudo revocar la sesión en el servidor:", error);
+        } finally {
+            localStorage.removeItem("token");
+            localStorage.removeItem("refreshToken");
+            localStorage.removeItem("metodoLogin");
+            localStorage.removeItem("sessionId");
+            sessionStorage.clear();
+            navigate("/administracion-login", { replace: true });
+        }
     };
 
     // Efecto para cerrar el menú si se hace clic fuera de él
