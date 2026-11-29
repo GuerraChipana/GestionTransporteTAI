@@ -52,7 +52,9 @@ export default function Reportes() {
   const [resumen, setResumen] = useState(inicialResumen);
   const [analitico, setAnalitico] = useState({
     totalRegistros: 0, totalActivos: 0, totalInactivos: 0,
-    tucsPorVencer30Dias: 0, segurosPorVencer30Dias: 0,
+    conductoresLicenciaVigente: 0, conductoresLicenciaVencida: 0,
+    tucsPorVencer30Dias: 0, tucsVencidos: 0,
+    segurosPorVencer30Dias: 0, segurosVencidos: 0,
     vehiculosPorAsociacion: [],
   });
   const [loading, setLoading] = useState(true);
@@ -159,6 +161,13 @@ export default function Reportes() {
         <TarjetaIndicador titulo="Registros activos" valor={analitico.totalActivos} Icono={CheckCircle2} tono="emerald" detalle="Estado activo" />
         <TarjetaIndicador titulo="Registros inactivos" valor={analitico.totalInactivos} Icono={Activity} tono="slate" detalle="Estado inactivo" />
         <TarjetaIndicador titulo="TUC por vencer" valor={analitico.tucsPorVencer30Dias} Icono={AlertTriangle} tono="amber" detalle="Dentro de los próximos 30 días" />
+      </section>
+
+      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <TarjetaIndicador titulo="Licencias vigentes" valor={analitico.conductoresLicenciaVigente} Icono={CheckCircle2} tono="emerald" detalle="Conductores activos con licencia vigente" />
+        <TarjetaIndicador titulo="Licencias vencidas" valor={analitico.conductoresLicenciaVencida} Icono={AlertTriangle} tono="amber" detalle="Requieren renovación" />
+        <TarjetaIndicador titulo="TUC vencidos" valor={analitico.tucsVencidos} Icono={NotepadText} tono="slate" detalle="Documentos fuera de vigencia" />
+        <TarjetaIndicador titulo="Seguros vencidos" valor={analitico.segurosVencidos} Icono={ShieldCheck} tono="slate" detalle="Pólizas fuera de vigencia" />
       </section>
 
       <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
