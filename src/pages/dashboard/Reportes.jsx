@@ -73,11 +73,12 @@ export default function Reportes() {
         obtenerDashboardAnalitico(),
       ]);
       setResumen(extraerData(resumenResponse) || inicialResumen);
-      setAnalitico({
-        ...analitico,
-        ...extraerData(analiticoResponse),
-        vehiculosPorAsociacion: extraerData(analiticoResponse)?.vehiculosPorAsociacion || [],
-      });
+      const datosAnaliticos = extraerData(analiticoResponse);
+      setAnalitico((actual) => ({
+        ...actual,
+        ...datosAnaliticos,
+        vehiculosPorAsociacion: datosAnaliticos?.vehiculosPorAsociacion || [],
+      }));
     } catch (error) {
       console.error("No se pudo cargar el dashboard:", error);
       setErrorCarga(true);
