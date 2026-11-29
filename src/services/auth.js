@@ -1,11 +1,11 @@
 import axios from "axios";
+import api from "../api/axiosInstance";
 
 const API_URL = import.meta.env.VITE_API_URL + "/auth";
 
 export const Login = async (data) => {
   try {
-    const response = await axios.post(`${API_URL}/login`, data);
-    return response;
+    return await axios.post(`${API_URL}/login`, data);
   } catch (error) {
     throw error.response?.data || error;
   }
@@ -13,9 +13,15 @@ export const Login = async (data) => {
 
 export const LoginGoogle = async (data) => {
   try {
-    // Reutilizamos la constante API_URL
-    const response = await axios.post(`${API_URL}/google`, data);
-    return response;
+    return await axios.post(`${API_URL}/google`, data);
+  } catch (error) {
+    throw error.response?.data || error;
+  }
+};
+
+export const LogoutCurrentSession = async () => {
+  try {
+    return await api.delete("/sesiones/actual");
   } catch (error) {
     throw error.response?.data || error;
   }
