@@ -2,7 +2,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { Outlet, NavLink } from "react-router-dom";
 import {
     LayoutDashboard, ChartNoAxesCombined, Car, Users, Menu, Icon,
-    User, Lock, ShieldCheck, Smartphone, LogOut, Handshake, NotepadText, UserStar, CardSim
+    User, Lock, ShieldCheck, MonitorSmartphone, LogOut, Handshake, NotepadText, UserStar, CardSim
 } from "lucide-react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { steeringWheel } from '@lucide/lab';
