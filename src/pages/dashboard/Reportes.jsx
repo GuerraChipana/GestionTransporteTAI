@@ -1,259 +1,261 @@
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Car,
-  Users,
-  Handshake,
-  ShieldCheck,
-  NotepadText,
-  FileSpreadsheet,
-  Activity,
-  DownloadCloud,
-  CheckCircle2,
-  FileText,
-  BarChart3
+  Car, Users, Handshake, ShieldCheck, NotepadText, FileSpreadsheet,
+  Activity, DownloadCloud, CheckCircle2, FileText, BarChart3,
+  TrendingUp, AlertTriangle, Database, RefreshCw
 } from "lucide-react";
 import { CardSim } from "lucide-react";
-import { obtenerDashboard } from "../../services/reporteService";
+import { obtenerDashboard, obtenerDashboardAnalitico } from "../../services/reporteService";
 import { encolarDescarga, estaDescargando, suscribir } from "../../services/downloadQueue";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
+import {
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
+  ResponsiveContainer, Cell
+} from "recharts";
+
+const inicialResumen = {
+  totalVehiculosActiv: 0, totalConductoresActiv: 0,
+  totalAsociacionesActiv: 0, totalAseguradorasActiv: 0,
+  totalTucsActiv: 0, totalPersonasActiv: 0,
+  totalEmpadronamientosActiv: 0, totalVehiculosSegurosActiv: 0,
+};
+
+const extraerData = (response) => response?.data ?? response ?? {};
+
+function TarjetaIndicador({ titulo, valor, Icono, tono = "blue", detalle }) {
+  const tonos = {
+    blue: "bg-blue-50 text-blue-700 ring-blue-100",
+    cyan: "bg-cyan-50 text-cyan-700 ring-cyan-100",
+    violet: "bg-violet-50 text-violet-700 ring-violet-100",
+    emerald: "bg-emerald-50 text-emerald-700 ring-emerald-100",
+    amber: "bg-amber-50 text-amber-700 ring-amber-100",
+    slate: "bg-slate-100 text-slate-700 ring-slate-200",
+  };
+  return (
+    <article className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="truncate text-xs font-semibold uppercase tracking-wide text-slate-500">{titulo}</p>
+          <p className="mt-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+            {(Number(valor) || 0).toLocaleString("es-PE")}
+          </p>
+          {detalle && <p className="mt-1 text-xs text-slate-500">{detalle}</p>}
+        </div>
+        <span className={`rounded-xl p-3 ring-1 ${tonos[tono] || tonos.blue}`}>
+          <Icono size={20} />
+        </span>
+      </div>
+    </article>
+  );
+}
 
 export default function Reportes() {
-  const [resumen, setResumen] = useState({
-    totalVehiculosActiv: 0,
-    totalConductoresActiv: 0,
-    totalAsociacionesActiv: 0,
-    totalAseguradorasActiv: 0,
-    totalTucsActiv: 0,
-    totalPersonasActiv: 0,
-    totalEmpadronamientosActiv: 0,
-    totalVehiculosSegurosActiv: 0,
+  const [resumen, setResumen] = useState(inicialResumen);
+  const [analitico, setAnalitico] = useState({
+    totalRegistros: 0, totalActivos: 0, totalInactivos: 0,
+    tucsPorVencer30Dias: 0, segurosPorVencer30Dias: 0,
+    vehiculosPorAsociacion: [],
   });
-
   const [loading, setLoading] = useState(true);
-
-  // Estado derivado del queue singleton — se actualiza cuando cambia el queue
+  const [errorCarga, setErrorCarga] = useState(false);
   const [, forceUpdate] = useState(0);
-  useEffect(() => {
-    const unsub = suscribir(() => forceUpdate((n) => n + 1));
-    return unsub;
-  }, []);
 
   useEffect(() => {
-    cargarDatos();
+    const unsubscribe = suscribir(() => forceUpdate((n) => n + 1));
+    return unsubscribe;
   }, []);
 
-  const cargarDatos = async () => {
+  const cargarDatos = useCallback(async () => {
+    setLoading(true);
+    setErrorCarga(false);
     try {
-      setLoading(true);
-      const res = await obtenerDashboard();
-      const metricas = res.success !== undefined ? res.data : res;
-      if (metricas) setResumen(metricas);
+      const [resumenResponse, analiticoResponse] = await Promise.all([
+        obtenerDashboard(),
+        obtenerDashboardAnalitico(),
+      ]);
+      setResumen(extraerData(resumenResponse) || inicialResumen);
+      setAnalitico({
+        ...analitico,
+        ...extraerData(analiticoResponse),
+        vehiculosPorAsociacion: extraerData(analiticoResponse)?.vehiculosPorAsociacion || [],
+      });
     } catch (error) {
-      console.error("Error al cargar el dashboard de reportes:", error);
+      console.error("No se pudo cargar el dashboard:", error);
+      setErrorCarga(true);
     } finally {
       setLoading(false);
     }
-  };
-
-  // Delega al singleton — la descarga sobrevive la navegación
-  const handleDescarga = useCallback((tipo) => {
-    encolarDescarga(tipo);
   }, []);
 
-  const dataGrafico = useMemo(() => [
-    { name: "Vehículos",      cantidad: resumen.totalVehiculosActiv,        color: "#3b82f6" },
-    { name: "Conductores",    cantidad: resumen.totalConductoresActiv,       color: "#10b981" },
-    { name: "Asociaciones",   cantidad: resumen.totalAsociacionesActiv,      color: "#a855f7" },
-    { name: "Aseguradoras",   cantidad: resumen.totalAseguradorasActiv,      color: "#f43f5e" },
-    { name: "Empadronam.",    cantidad: resumen.totalEmpadronamientosActiv,  color: "#06b6d4" },
-    { name: "TUCs",           cantidad: resumen.totalTucsActiv,              color: "#f97316" },
-    { name: "Personas",       cantidad: resumen.totalPersonasActiv,          color: "#475569" },
-    { name: "Veh. Seguros",   cantidad: resumen.totalVehiculosSegurosActiv,  color: "#0ea5e9" },
+  useEffect(() => { cargarDatos(); }, [cargarDatos]);
+
+  const handleDescarga = useCallback((tipo) => encolarDescarga(tipo), []);
+
+  const entidades = useMemo(() => [
+    { name: "Vehículos", value: resumen.totalVehiculosActiv, color: "#2563eb" },
+    { name: "Conductores", value: resumen.totalConductoresActiv, color: "#0d9488" },
+    { name: "Asociaciones", value: resumen.totalAsociacionesActiv, color: "#7c3aed" },
+    { name: "Aseguradoras", value: resumen.totalAseguradorasActiv, color: "#db2777" },
+    { name: "Empadronamientos", value: resumen.totalEmpadronamientosActiv, color: "#0891b2" },
+    { name: "TUC", value: resumen.totalTucsActiv, color: "#d97706" },
+    { name: "Personas", value: resumen.totalPersonasActiv, color: "#475569" },
+    { name: "Seguros", value: resumen.totalVehiculosSegurosActiv, color: "#0284c7" },
   ], [resumen]);
 
-  // Animación numérica fluida
-  const AnimatedNumber = ({ value }) => {
-    const [count, setCount] = useState(0);
+  const exportaciones = [
+    ["Padrón vehicular", "vehiculos", Car],
+    ["Registro de conductores", "conductores", Users],
+    ["Directorio de asociaciones", "asociaciones", Handshake],
+    ["Aseguradoras", "aseguradoras", ShieldCheck],
+    ["Empadronamientos", "empadronamientos", NotepadText],
+    ["TUC emitidos", "tucs", CardSim],
+    ["Personas", "personas", Users],
+    ["Vehículos asegurados", "vehiculos-seguros", ShieldCheck],
+  ];
 
-    useEffect(() => {
-      let startTimestamp = null;
-      const duration = 1000;
-      const endValue = parseInt(value, 10) || 0;
-
-      const step = (timestamp) => {
-        if (!startTimestamp) startTimestamp = timestamp;
-        const progress = Math.min((timestamp - startTimestamp) / duration, 1);
-        const easeProgress = 1 - Math.pow(1 - progress, 4);
-        setCount(Math.floor(easeProgress * endValue));
-        if (progress < 1) window.requestAnimationFrame(step);
-      };
-      window.requestAnimationFrame(step);
-    }, [value]);
-
-    return <span>{count.toLocaleString("es-PE")}</span>;
-  };
-
-  // Tarjeta compacta
-  const StatCard = ({ title, value, icon: Icon, colorClass, borderClass }) => (
-    <div className={`bg-white rounded-xl border-l-4 ${borderClass} border-y border-r border-gray-100 p-2.5 shadow-sm hover:shadow-md transition-all flex items-center justify-between`}>
-      <div className="overflow-hidden pr-2">
-        <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wide mb-0.5 truncate" title={title}>{title}</p>
-        <div className="flex items-center gap-1.5">
-          {loading ? (
-            <div className="h-5 w-8 bg-gray-200 animate-pulse rounded"></div>
-          ) : (
-            <h3 className="text-lg font-extrabold text-gray-800 leading-none">
-              <AnimatedNumber value={value} />
-            </h3>
-          )}
-        </div>
-      </div>
-      <div className={`p-1.5 rounded-lg ${colorClass} bg-opacity-10 shrink-0`}>
-        <Icon size={16} className={colorClass.replace("bg-", "text-").replace("-500", "-600")} />
-      </div>
-    </div>
-  );
-
-  // Fila de descarga — lee el estado directamente del singleton
-  const ExportRow = ({ title, tipo, icon: Icon, isLast }) => {
+  const filaExportacion = ([titulo, tipo, Icono], index) => {
     const activo = estaDescargando(tipo);
     return (
-      <div className={`flex items-center justify-between py-2 ${!isLast ? "border-b border-gray-100" : ""} hover:bg-gray-50 transition-colors px-1`}>
-        <div className="flex items-center gap-2">
-          <div className="p-1.5 bg-blue-50 text-blue-600 rounded-md">
-            <Icon size={15} />
-          </div>
-          <div>
-            <h4 className="text-[12px] font-bold text-gray-700 leading-tight">{title}</h4>
-            <p className="text-[9px] text-gray-500 flex items-center gap-1">
-              <FileText size={9} /> Data oficial
-            </p>
+      <div key={tipo} className={`flex items-center justify-between gap-3 py-3 ${index < exportaciones.length - 1 ? "border-b border-slate-100" : ""}`}>
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="rounded-lg bg-blue-50 p-2 text-blue-700"><Icono size={17} /></span>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold text-slate-700">{titulo}</p>
+            <p className="text-xs text-slate-400">Archivo Excel (.xlsx)</p>
           </div>
         </div>
-        <button
-          onClick={() => handleDescarga(tipo)}
-          disabled={activo}
-          className="flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold text-white bg-blue-600 hover:bg-blue-700 rounded transition-colors disabled:bg-blue-400 min-w-[85px] justify-center"
-        >
-          {activo ? (
-            <><Activity size={10} className="animate-spin" /> Procesando</>
-          ) : (
-            <><DownloadCloud size={10} /> Descargar</>
-          )}
+        <button onClick={() => handleDescarga(tipo)} disabled={activo}
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-blue-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60">
+          {activo ? <><Activity size={14} className="animate-spin" /> Preparando</> : <><DownloadCloud size={14} /> Descargar</>}
         </button>
       </div>
     );
   };
 
-  const CustomTooltip = ({ active, payload }) => {
-    if (active && payload && payload.length) {
-      return (
-        <div className="bg-white p-2 border border-gray-200 shadow-xl rounded-md">
-          <p className="font-bold text-gray-700 text-xs">{payload[0].payload.name}</p>
-          <p className="text-blue-600 font-semibold text-[11px] mt-0.5">
-            Activos: <span className="text-sm">{payload[0].value}</span>
-          </p>
-        </div>
-      );
-    }
-    return null;
-  };
-
   return (
-    <div className="flex flex-col w-full" style={{ height: "calc(100vh - 145px)" }}>
-
-      {/* ENCABEZADO ESTÁTICO */}
-      <div className="flex-none flex items-center justify-between mb-3 pb-2 border-b border-gray-200">
+    <main className="w-full space-y-5 pb-6 sm:space-y-6">
+      <header className="flex flex-col gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-extrabold text-gray-800 flex items-center gap-2 tracking-tight">
-            Métricas y Reportes Oficiales
-          </h1>
-          <p className="text-[10px] text-gray-500 mt-0.5 font-bold uppercase tracking-wider">
-            Municipalidad Distrital Túpac Amaru Inca
-          </p>
-        </div>
-        <div className="flex items-center gap-1.5 px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-[10px] font-bold">
-          <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></div>
-          SISTEMA EN LÍNEA
-        </div>
-      </div>
-
-      {/* CUERPO PRINCIPAL FLEXIBLE */}
-      <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-0">
-
-        {/* PANEL IZQUIERDO */}
-        <div className="lg:col-span-8 flex flex-col min-h-0">
-
-          {/* Tarjetas — ahora incluye Vehículos Seguros */}
-          <div className="flex-none grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-2 mb-3">
-            <StatCard title="Vehículos"       value={resumen.totalVehiculosActiv}       icon={Car}        borderClass="border-blue-500"   colorClass="bg-blue-500" />
-            <StatCard title="Conductores"     value={resumen.totalConductoresActiv}     icon={Users}      borderClass="border-emerald-500" colorClass="bg-emerald-500" />
-            <StatCard title="Asociaciones"    value={resumen.totalAsociacionesActiv}    icon={Handshake}  borderClass="border-purple-500"  colorClass="bg-purple-500" />
-            <StatCard title="Aseguradoras"    value={resumen.totalAseguradorasActiv}    icon={ShieldCheck} borderClass="border-rose-500"   colorClass="bg-rose-500" />
-            <StatCard title="Empadronamientos" value={resumen.totalEmpadronamientosActiv} icon={NotepadText} borderClass="border-cyan-500" colorClass="bg-cyan-500" />
-            <StatCard title="TUCs Emitidos"   value={resumen.totalTucsActiv}            icon={CardSim}    borderClass="border-orange-500"  colorClass="bg-orange-500" />
-            <StatCard title="Total Personas"  value={resumen.totalPersonasActiv}        icon={Users}      borderClass="border-slate-600"   colorClass="bg-slate-600" />
-            <StatCard title="Veh. Seguros"    value={resumen.totalVehiculosSegurosActiv} icon={ShieldCheck} borderClass="border-sky-500"   colorClass="bg-sky-500" />
+          <div className="flex items-center gap-2">
+            <span className="rounded-xl bg-blue-700 p-2 text-white"><BarChart3 size={20} /></span>
+            <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">Dashboard y reportes</h1>
           </div>
+          <p className="mt-2 text-sm text-slate-500">Indicadores generales de la gestión del transporte municipal.</p>
+        </div>
+        <button onClick={cargarDatos} disabled={loading}
+          className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-60 sm:w-auto">
+          <RefreshCw size={16} className={loading ? "animate-spin" : ""} /> Actualizar datos
+        </button>
+      </header>
 
-          {/* Gráfico */}
-          <div className="flex-1 bg-white rounded-xl border border-gray-200 shadow-sm p-3 flex flex-col min-h-0">
-            <h2 className="flex-none text-xs font-bold text-gray-700 uppercase tracking-wide mb-2 flex items-center gap-1.5">
-              <BarChart3 size={14} className="text-blue-600" />
-              Distribución de Entidades Activas
-            </h2>
-            <div className="flex-1 w-full min-h-0">
-              {loading ? (
-                <div className="w-full h-full flex items-center justify-center text-gray-400 text-xs">Cargando...</div>
-              ) : (
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={dataGrafico} margin={{ top: 5, right: 5, left: -25, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f3f4f6" />
-                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 9, fill: "#6b7280", fontWeight: 600 }} dy={5} />
-                    <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "#9ca3af" }} />
-                    <Tooltip cursor={{ fill: "#f9fafb" }} content={<CustomTooltip />} />
-                    <Bar dataKey="cantidad" radius={[3, 3, 0, 0]} animationDuration={1000}>
-                      {dataGrafico.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              )}
+      {errorCarga && (
+        <div className="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+          <AlertTriangle size={19} /> No se pudieron actualizar todos los indicadores. Intenta nuevamente.
+        </div>
+      )}
+
+      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <TarjetaIndicador titulo="Registros totales" valor={analitico.totalRegistros} Icono={Database} tono="blue" detalle="En los módulos principales" />
+        <TarjetaIndicador titulo="Registros activos" valor={analitico.totalActivos} Icono={CheckCircle2} tono="emerald" detalle="Estado activo" />
+        <TarjetaIndicador titulo="Registros inactivos" valor={analitico.totalInactivos} Icono={Activity} tono="slate" detalle="Estado inactivo" />
+        <TarjetaIndicador titulo="TUC por vencer" valor={analitico.tucsPorVencer30Dias} Icono={AlertTriangle} tono="amber" detalle="Dentro de los próximos 30 días" />
+      </section>
+
+      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {entidades.map((item) => (
+          <div key={item.name} className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+            <span className="text-sm font-medium text-slate-600">{item.name}</span>
+            <strong className="text-lg text-slate-900">{(Number(item.value) || 0).toLocaleString("es-PE")}</strong>
+          </div>
+        ))}
+      </section>
+
+      <section className="grid grid-cols-1 gap-5 xl:grid-cols-5">
+        <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 xl:col-span-3">
+          <div className="mb-4">
+            <h2 className="font-bold text-slate-900">Registros activos por módulo</h2>
+            <p className="mt-1 text-xs text-slate-500">Comparación de los principales registros del sistema.</p>
+          </div>
+          <div className="h-72 w-full">
+            {loading ? <div className="flex h-full items-center justify-center text-sm text-slate-400">Cargando indicadores…</div> : (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={entidades} margin={{ top: 8, right: 8, left: -18, bottom: 28 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                  <XAxis dataKey="name" interval={0} angle={-22} textAnchor="end" tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} />
+                  <Tooltip />
+                  <Bar dataKey="value" name="Activos" radius={[6, 6, 0, 0]}>
+                    {entidades.map((item) => <Cell key={item.name} fill={item.color} />)}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            )}
+          </div>
+        </article>
+
+        <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 xl:col-span-2">
+          <div className="mb-4">
+            <h2 className="font-bold text-slate-900">Vehículos por asociación</h2>
+            <p className="mt-1 text-xs text-slate-500">Según empadronamientos activos.</p>
+          </div>
+          {analitico.vehiculosPorAsociacion?.length ? (
+            <div className="h-72 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={analitico.vehiculosPorAsociacion.slice(0, 8)} layout="vertical" margin={{ left: 8, right: 12 }}>
+                  <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e2e8f0" />
+                  <XAxis type="number" allowDecimals={false} tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
+                  <YAxis type="category" dataKey="asociacion" width={105} tick={{ fontSize: 10, fill: "#475569" }} axisLine={false} tickLine={false} />
+                  <Tooltip />
+                  <Bar dataKey="cantidad" name="Vehículos" fill="#2563eb" radius={[0, 5, 5, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          ) : <div className="flex h-64 items-center justify-center text-center text-sm text-slate-400">No hay empadronamientos activos asociados para mostrar.</div>}
+        </article>
+      </section>
+
+      <section className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <article className="flex items-center gap-4 rounded-2xl border border-amber-200 bg-amber-50/70 p-5">
+          <span className="rounded-xl bg-amber-100 p-3 text-amber-700"><AlertTriangle size={24} /></span>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-amber-900">Seguros próximos a vencer</p>
+            <p className="mt-1 text-3xl font-bold text-amber-950">{Number(analitico.segurosPorVencer30Dias || 0).toLocaleString("es-PE")}</p>
+            <p className="mt-1 text-xs text-amber-800">Pólizas con vencimiento dentro de los próximos 30 días.</p>
+          </div>
+        </article>
+        <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="flex items-center gap-3">
+            <span className="rounded-xl bg-blue-50 p-3 text-blue-700"><TrendingUp size={22} /></span>
+            <div>
+              <h2 className="font-bold text-slate-900">Estado general del padrón</h2>
+              <p className="text-xs text-slate-500">Distribución de registros activos e inactivos.</p>
             </div>
           </div>
+          <div className="mt-4 flex h-3 overflow-hidden rounded-full bg-slate-100">
+            <div className="bg-blue-700 transition-all" style={{ width: `${analitico.totalRegistros ? (analitico.totalActivos / analitico.totalRegistros) * 100 : 0}%` }} />
+            <div className="bg-slate-300" style={{ width: `${analitico.totalRegistros ? (analitico.totalInactivos / analitico.totalRegistros) * 100 : 0}%` }} />
+          </div>
+          <div className="mt-3 flex justify-between text-xs text-slate-500">
+            <span>Activos: {Number(analitico.totalActivos || 0).toLocaleString("es-PE")}</span>
+            <span>Inactivos: {Number(analitico.totalInactivos || 0).toLocaleString("es-PE")}</span>
+          </div>
+        </article>
+      </section>
+
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="border-b border-slate-100 bg-slate-50/80 p-4 sm:p-5">
+          <div className="flex items-center gap-2">
+            <FileSpreadsheet className="text-emerald-700" size={19} />
+            <h2 className="font-bold text-slate-900">Exportación de datos</h2>
+          </div>
+          <p className="mt-1 text-xs text-slate-500">Descarga los listados oficiales de cada módulo en formato Excel.</p>
         </div>
-
-        {/* PANEL DERECHO — Exportación */}
-        <div className="lg:col-span-4 flex flex-col bg-white rounded-xl border border-gray-200 shadow-sm min-h-0">
-          <div className="flex-none bg-slate-50 border-b border-gray-200 p-3">
-            <h2 className="text-[12px] font-bold text-gray-800 flex items-center gap-1.5 uppercase tracking-wide">
-              <FileSpreadsheet size={14} className="text-emerald-600" />
-              Exportación de Datos
-            </h2>
-            <p className="text-[10px] text-gray-500 mt-0.5 leading-tight">
-              Listados oficiales en formato Excel (.xlsx). Las descargas continúan aunque cambies de módulo.
-            </p>
-          </div>
-
-          <div className="flex-1 p-2 overflow-y-auto min-h-0">
-            <ExportRow title="Padrón Vehicular"         tipo="vehiculos"          icon={Car} />
-            <ExportRow title="Registro de Conductores"  tipo="conductores"        icon={Users} />
-            <ExportRow title="Directorio Asociaciones"  tipo="asociaciones"       icon={Handshake} />
-            <ExportRow title="Listado Aseguradoras"     tipo="aseguradoras"       icon={ShieldCheck} />
-            <ExportRow title="Constancias Empadron."    tipo="empadronamientos"   icon={NotepadText} />
-            <ExportRow title="Registro TUCs Emitidos"   tipo="tucs"               icon={CardSim} />
-            <ExportRow title="Base de Datos Personas"   tipo="personas"           icon={Users} />
-            <ExportRow title="Vehículos Asegurados"     tipo="vehiculos-seguros"  icon={ShieldCheck} isLast={true} />
-          </div>
-
-          <div className="flex-none bg-blue-50/50 border-t border-blue-100 p-2.5 flex items-center gap-1.5 text-blue-800 text-[9px] font-bold uppercase tracking-wider justify-center">
-            <CheckCircle2 size={12} className="shrink-0" />
-            Generación en segundo plano
-          </div>
+        <div className="grid grid-cols-1 gap-x-8 px-4 sm:grid-cols-2 sm:px-5">
+          {exportaciones.map(filaExportacion)}
         </div>
-
-      </div>
-    </div>
+        <div className="flex items-center justify-center gap-2 border-t border-blue-100 bg-blue-50/60 px-4 py-3 text-xs font-medium text-blue-800">
+          <CheckCircle2 size={15} /> Las exportaciones se procesan en segundo plano.
+        </div>
+      </section>
+    </main>
   );
 }
