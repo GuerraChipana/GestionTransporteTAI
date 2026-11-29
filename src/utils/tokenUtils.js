@@ -1,6 +1,6 @@
 const TOKEN_KEY = "token";
 
-//  Obtiene y valida el token JWT
+// Obtiene y valida el token JWT
 export const getTokenData = () => {
   const token = localStorage.getItem(TOKEN_KEY);
   if (!token) return null;
@@ -9,11 +9,9 @@ export const getTokenData = () => {
     const parts = token.split(".");
     if (parts.length !== 3) return null;
 
-    const decoded = JSON.parse(atob(parts[1]));
-
+    const decoded = JSON.parse(atob(parts[1].replace(/-/g, "+").replace(/_/g, "/")));
     const now = Date.now() / 1000;
 
-    // Verificar expiración
     if (decoded.exp && decoded.exp < now) {
       localStorage.removeItem(TOKEN_KEY);
       sessionStorage.clear();
@@ -28,6 +26,7 @@ export const getTokenData = () => {
       nombre: decoded.nombre,
       apellidos: decoded.apellidos,
       foto: decoded.foto,
+      sessionId: decoded.jti,
       issuedAt: decoded.iat,
       expiresAt: decoded.exp,
     };
@@ -39,12 +38,8 @@ export const getTokenData = () => {
   }
 };
 
-//  Verifica si el usuario está autenticado
-export const isAuthenticated = () => {
-  return !!getTokenData();
-};
+export const isAuthenticated = () => !!getTokenData();
 
-// Obtiene solo el rol del usuario
 export const getUserRole = () => {
   const user = getTokenData();
   return user ? user.role : null;
