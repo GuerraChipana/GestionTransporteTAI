@@ -11,6 +11,7 @@ import { useState, useEffect, useRef } from "react";
 import logo from "/escudo-icon.ico";
 import { getTokenData } from "../utils/tokenUtils";
 import { AutoSeguroIcon, HeaderDianmico } from "../components/layout/funcionExtra.jsx";
+import { cerrarSesionActual } from "../services/sesiones";
 
 export default function DashboardLayout() {
     const navigate = useNavigate();
@@ -21,11 +22,17 @@ export default function DashboardLayout() {
     const isSuperOrAdmin = user?.role === 'superadministrador' || user?.role === 'administrador';
     const metodoLogin = localStorage.getItem("metodoLogin");
 
-    const handleLogout = () => {
-        localStorage.removeItem("token");
-        localStorage.removeItem("metodoLogin");
-        sessionStorage.clear();
-        navigate("/administracion-login", { replace: true });
+    const handleLogout = async () => {
+        try {
+            await cerrarSesionActual();
+        } catch (error) {
+            // Se limpia la sesión local incluso si el servidor no responde.
+        } finally {
+            localStorage.removeItem("token");
+            localStorage.removeItem("metodoLogin");
+            sessionStorage.clear();
+            navigate("/administracion-login", { replace: true });
+        }
     };
 
     useEffect(() => {
