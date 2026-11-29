@@ -87,3 +87,15 @@ table {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Oculta la pista del scrollbar del menú lateral sin impedir el desplazamiento. */
+.sidebar-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.sidebar-scroll::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
