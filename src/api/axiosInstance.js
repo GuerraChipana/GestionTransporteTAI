@@ -1,71 +1,98 @@
 import axios from "axios";
 import { toast } from "sonner";
 
-const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL,
-});
+const API_URL = import.meta.env.VITE_API_URL;
+const REFRESH_URL = `${API_URL}/auth/refresh`;
+const api = axios.create({ baseURL: API_URL });
+let refreshPromise = null;
 
-// Interceptor de Peticiones (Inyectar Token)
+const clearLocalSession = () => {
+  localStorage.removeItem("token");
+  localStorage.removeItem("refreshToken");
+  localStorage.removeItem("metodoLogin");
+  localStorage.removeItem("sessionId");
+  sessionStorage.clear();
+};
+
+const extractPayload = (response) => response?.data?.data ?? response?.data ?? response ?? {};
+
+const refreshAccessToken = async () => {
+  const refreshToken = localStorage.getItem("refreshToken");
+  if (!refreshToken) throw new Error("No existe refresh token");
+
+  // Instancia independiente: evita que la renovación vuelva a entrar al interceptor.
+  const response = await axios.post(REFRESH_URL, { refreshToken });
+  const payload = extractPayload(response);
+  const accessToken = payload.token ?? payload.accessToken;
+  const rotatedRefreshToken = payload.refreshToken;
+
+  if (!accessToken || !rotatedRefreshToken) {
+    throw new Error("Respuesta de renovación inválida");
+  }
+
+  localStorage.setItem("token", accessToken);
+  localStorage.setItem("refreshToken", rotatedRefreshToken);
+  return accessToken;
+};
+
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem("token");
     if (token) {
+      config.headers = config.headers ?? {};
       config.headers.Authorization = `Bearer ${token}`;
     }
     return config;
   },
-  (error) => {
-    return Promise.reject(error);
-  }
+  (error) => Promise.reject(error)
 );
 
-// Interceptor de Respuestas (Manejo Global de Errores)
+// Renueva una sola vez ante 401. Las peticiones concurrentes comparten el refresh.
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
-    // 1. Manejo de Errores 401 y 403 (Sesión / Permisos)
-    if (error.response && (error.response.status === 401 || error.response.status === 403)) {
-      localStorage.removeItem("token");
-      localStorage.removeItem("metodoLogin");
-      sessionStorage.clear(); // Limpiamos el caché de sesión al expirar el token
-      if (window.location.pathname !== "/") {
-        window.location.href = "/";
+  async (error) => {
+    const originalRequest = error.config;
+    const status = error.response?.status;
+    const url = originalRequest?.url ?? "";
+    const isAuthEndpoint = /\/auth\/(login|google|refresh)/i.test(url);
+
+    if (status === 401 && originalRequest && !originalRequest._retry && !isAuthEndpoint) {
+      originalRequest._retry = true;
+      try {
+        if (!refreshPromise) {
+          refreshPromise = refreshAccessToken().finally(() => {
+            refreshPromise = null;
+          });
+        }
+        const newToken = await refreshPromise;
+        originalRequest.headers = originalRequest.headers ?? {};
+        originalRequest.headers.Authorization = `Bearer ${newToken}`;
+        return api(originalRequest);
+      } catch (refreshError) {
+        clearLocalSession();
+        toast.error("Tu sesión ha expirado. Inicia sesión nuevamente.");
+        if (window.location.pathname !== "/administracion-login") {
+          window.location.replace("/administracion-login");
+        }
+        return Promise.reject(refreshError);
       }
     }
 
-    // 2. Manejo de Errores de Validación (400 Bad Request - DTOs)
-    if (error.response && error.response.status === 400) {
+    if (status === 400) {
       const data = error.response.data;
-      
-      // Si el backend devuelve validaciones de Spring Boot (@Valid)
-      if (data.errors || data.errores) {
-        const erroresList = data.errors || data.errores;
-        
-        // Formatear el objeto de errores a un mensaje legible
-        let mensajeValidacion = "Por favor, revisa los siguientes campos:\n";
-        
-        if (Array.isArray(erroresList)) {
-            // Formato de lista
-            mensajeValidacion += erroresList.map(e => `• ${e.defaultMessage || e.mensaje || e}`).join("\n");
-        } else if (typeof erroresList === "object") {
-            // Formato de mapa (campo: mensaje)
-            mensajeValidacion += Object.entries(erroresList)
-              .map(([campo, msj]) => `• ${campo}: ${msj}`)
-              .join("\n");
-        }
-        
-        toast.error("Error de Validación", { 
-            description: mensajeValidacion,
-            duration: 6000 
-        });
+      const errors = data.errors || data.errores;
+      if (errors) {
+        const message = Array.isArray(errors)
+          ? errors.map((item) => item.defaultMessage || item.mensaje || item).join("\n")
+          : Object.entries(errors).map(([field, value]) => `${field}: ${value}`).join("\n");
+        toast.error("Error de validación", { description: message, duration: 6000 });
       } else if (data.message || data.mensaje) {
-        // Mensaje de negocio general
-        toast.error("Operación denegada", { 
-            description: data.message || data.mensaje 
-        });
+        toast.error("Operación denegada", { description: data.message || data.mensaje });
       }
-    } else if (error.response && error.response.status >= 500) {
-        toast.error("Error del Servidor", { description: "Ocurrió un problema interno. Intenta más tarde." });
+    } else if (status >= 500) {
+      toast.error("Error del servidor", {
+        description: "Ocurrió un problema interno. Intenta más tarde.",
+      });
     }
 
     return Promise.reject(error.response?.data || error);
@@ -73,4 +100,3 @@ api.interceptors.response.use(
 );
 
 export default api;
-
