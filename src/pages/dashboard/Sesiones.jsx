@@ -18,21 +18,41 @@ const formatDate = (value) => {
 // El backend puede devolver el identificador de sesión como claim JWT.
 // También se conserva sessionId en localStorage en las versiones que lo guardan al iniciar sesión.
 const getCurrentSessionId = () => {
-  const storedId = localStorage.getItem("sessionId");
-  if (storedId) return storedId;
+  // Acepta las claves usadas por las distintas versiones del login.
+  const storedId =
+    localStorage.getItem("sessionId") ||
+    localStorage.getItem("session_id");
+  if (storedId) return String(storedId);
 
   try {
-    const token = localStorage.getItem("token");
+    const token =
+      localStorage.getItem("token") ||
+      localStorage.getItem("accessToken") ||
+      localStorage.getItem("access_token");
     if (!token) return null;
+
     const payload = token.split(".")[1];
     if (!payload) return null;
     const normalized = payload.replace(/-/g, "+").replace(/_/g, "/");
     const decoded = JSON.parse(atob(normalized));
-    return decoded.sessionId || decoded.sid || decoded.session_id || null;
+    const id =
+      decoded.sessionId ||
+      decoded.sid ||
+      decoded.session_id ||
+      decoded.session ||
+      null;
+    return id == null ? null : String(id);
   } catch {
     return null;
   }
 };
+
+// El backend puede identificar la sesión actual directamente en cada registro.
+const isMarkedCurrentSession = (session) =>
+  session?.current === true ||
+  session?.isCurrent === true ||
+  session?.currentSession === true ||
+  session?.sesionActual === true;
 
 const DeviceIcon = ({ type, size = 22 }) => {
   const value = (type || "").toLowerCase();
@@ -135,8 +155,25 @@ export default function Sesiones() {
     loadSessions();
   }, [loadSessions]);
 
-  const currentSession = sessions.find((item) => currentSessionId && item.sessionId === currentSessionId);
-  const otherSessions = sessions.filter((item) => !currentSessionId || item.sessionId !== currentSessionId);
+  // Prioridad: marca explícita del backend, luego el ID de sesión del JWT.
+  // Si solo existe una sesión activa, necesariamente es la sesión desde la que
+  // se está consultando esta pantalla; no debe listarse como "otro dispositivo".
+  const currentSession =
+    sessions.find(isMarkedCurrentSession) ||
+    sessions.find((item) =>
+      currentSessionId &&
+      String(item.sessionId ?? item.session_id ?? item.id) === currentSessionId
+    ) ||
+    (sessions.length === 1 ? sessions[0] : null);
+
+  const currentSessionKey = currentSession
+    ? String(currentSession.sessionId ?? currentSession.session_id ?? currentSession.id)
+    : null;
+  const otherSessions = currentSession
+    ? sessions.filter((item) =>
+        String(item.sessionId ?? item.session_id ?? item.id) !== currentSessionKey
+      )
+    : sessions;
 
   const handleRevoke = async (session) => {
     if (!window.confirm(`¿Cerrar la sesión de ${session.deviceName || "este dispositivo"}?`)) return;
