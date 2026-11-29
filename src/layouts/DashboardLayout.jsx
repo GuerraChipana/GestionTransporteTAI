@@ -97,6 +97,7 @@ export default function DashboardLayout() {
                 <nav className="flex-1 px-3 py-3 space-y-2 overflow-y-auto [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-600 [&::-webkit-scrollbar-track]:bg-transparent"
                 >
                     <SidebarLink to="/dashboard" icon={<LayoutDashboard size={18} />} text="Inicio" collapsed={collapsed} end={true} />
+                    <SidebarLink to="/dashboard/sesiones" icon={<ShieldCheck size={18} />} text="Dispositivos y sesiones" collapsed={collapsed} />
                     <SidebarLink to="/dashboard/reportes" icon={<ChartNoAxesCombined size={18} />} text="Reportes" collapsed={collapsed} />
 
                     {isSuperOrAdmin && (
