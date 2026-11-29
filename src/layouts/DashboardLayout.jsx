@@ -100,7 +100,7 @@ export default function DashboardLayout() {
             <div className="px-4 pb-2 pt-5">
                 {(mobile || !collapsed) && <p className="px-2 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">Menú principal</p>}
             </div>
-            <nav aria-label="Navegación principal" className="flex-1 space-y-1 overflow-y-auto px-3 pb-5">
+            <nav aria-label="Navegación principal" className="sidebar-scroll flex-1 space-y-1 overflow-y-auto px-3 pb-5">
                 {visibleNavigation.map(item => {
                     const IconComponent = item.icon === "insurance"
                         ? (props) => <AutoSeguroIcon {...props} color="currentColor" />
@@ -121,7 +121,6 @@ export default function DashboardLayout() {
                 <div className="border-t border-white/10 p-4">
                     <div className="rounded-xl bg-white/[0.06] p-3">
                         <p className="text-xs font-semibold text-slate-200">Transporte TAI</p>
-                        <p className="mt-1 text-[11px] leading-relaxed text-slate-400">Plataforma de gestión municipal</p>
                     </div>
                 </div>
             )}
@@ -152,7 +151,6 @@ export default function DashboardLayout() {
                         <div className="hidden min-w-0 sm:block"><HeaderDianmico /></div>
                         <div className="min-w-0 sm:hidden">
                             <p className="truncate text-sm font-bold text-slate-800">Transporte TAI</p>
-                            <p className="text-[10px] text-slate-500">Gestión municipal</p>
                         </div>
                     </div>
 
