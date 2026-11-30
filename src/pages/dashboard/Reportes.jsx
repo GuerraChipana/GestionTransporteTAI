@@ -1,62 +1,99 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Car, Users, Handshake, ShieldCheck, NotepadText, FileSpreadsheet,
-  Activity, DownloadCloud, CheckCircle2, FileText, BarChart3,
-  TrendingUp, AlertTriangle, Database, RefreshCw
+  Activity, AlertTriangle, ArrowDownToLine, ArrowUpRight, BarChart3, BusFront,
+  CalendarClock, CarFront, CheckCircle2, ChevronRight, Database, FileSpreadsheet,
+  Handshake, LockKeyhole, RefreshCw, ShieldCheck, Users, WalletCards
 } from "lucide-react";
-import { CardSim } from "lucide-react";
-import { obtenerDashboardAnalitico, refrescarCacheDashboard } from "../../services/reporteService";
 import { encolarDescarga, estaDescargando, suscribir } from "../../services/downloadQueue";
+import { obtenerDashboardAnalitico, refrescarCacheDashboard } from "../../services/reporteService";
 import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, Cell, Legend, LineChart, Line
+  Area, AreaChart, CartesianGrid, Line, LineChart, ResponsiveContainer,
+  Tooltip, XAxis, YAxis
 } from "recharts";
 
-const inicialResumen = {
-  totalVehiculosActiv: 0, totalConductoresActiv: 0,
-  totalAsociacionesActiv: 0, totalAseguradorasActiv: 0,
-  totalTucsActiv: 0, totalPersonasActiv: 0,
-  totalEmpadronamientosActiv: 0, totalVehiculosSegurosActiv: 0,
+const inicial = {
+  totalRegistros: 0, totalActivos: 0, totalInactivos: 0,
+  conductoresLicenciaVigente: 0, conductoresLicenciaVencida: 0,
+  tucsPorVencer30Dias: 0, tucsVencidos: 0,
+  segurosPorVencer30Dias: 0, segurosVencidos: 0,
+  vehiculosPorAsociacion: [], comparacionModulos: [], registrosPorMes: [],
 };
-
+const numero = (value) => (Number(value) || 0).toLocaleString("es-PE");
 const extraerData = (response) => response?.data ?? response ?? {};
 
-function TarjetaIndicador({ titulo, valor, Icono, tono = "blue", detalle }) {
-  const tonos = {
+const modulos = [
+  { name: "Vehículos", key: "Vehículos", Icon: CarFront, color: "#2563eb", soft: "bg-blue-50 text-blue-700" },
+  { name: "Conductores", key: "Conductores", Icon: Users, color: "#0f766e", soft: "bg-teal-50 text-teal-700" },
+  { name: "Asociaciones", key: "Asociaciones", Icon: Handshake, color: "#7c3aed", soft: "bg-violet-50 text-violet-700" },
+  { name: "Aseguradoras", key: "Aseguradoras", Icon: ShieldCheck, color: "#c2410c", soft: "bg-orange-50 text-orange-700" },
+  { name: "Empadronamientos", key: "Empadronamientos", Icon: Database, color: "#0891b2", soft: "bg-cyan-50 text-cyan-700" },
+  { name: "TUC", key: "TUC", Icon: WalletCards, color: "#ca8a04", soft: "bg-amber-50 text-amber-700" },
+  { name: "Personas", key: "Personas", Icon: Users, color: "#475569", soft: "bg-slate-100 text-slate-700" },
+  { name: "Seguros", key: "Seguros", Icon: ShieldCheck, color: "#0284c7", soft: "bg-sky-50 text-sky-700" },
+];
+
+const exportaciones = [
+  ["Padrón vehicular", "vehiculos", CarFront],
+  ["Registro de conductores", "conductores", Users],
+  ["Directorio de asociaciones", "asociaciones", Handshake],
+  ["Aseguradoras", "aseguradoras", ShieldCheck],
+  ["Empadronamientos", "empadronamientos", Database],
+  ["TUC emitidos", "tucs", WalletCards],
+  ["Personas", "personas", Users],
+  ["Vehículos asegurados", "vehiculos-seguros", ShieldCheck],
+];
+
+function Panel({ children, className = "" }) {
+  return <section className={`min-w-0 rounded-[1.35rem] border border-slate-200/80 bg-white shadow-[0_8px_28px_rgba(15,35,75,0.055)] ${className}`}>{children}</section>;
+}
+
+function EncabezadoPanel({ eyebrow, title, subtitle, icon: Icon }) {
+  return (
+    <div className="mb-5 flex items-start gap-3">
+      {Icon && <span className="mt-0.5 rounded-xl bg-blue-50 p-2.5 text-blue-700"><Icon size={18} /></span>}
+      <div className="min-w-0">
+        {eyebrow && <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.16em] text-blue-700">{eyebrow}</p>}
+        <h2 className="text-[15px] font-bold tracking-tight text-slate-900 sm:text-base">{title}</h2>
+        {subtitle && <p className="mt-1 text-xs leading-relaxed text-slate-500 sm:text-[13px]">{subtitle}</p>}
+      </div>
+    </div>
+  );
+}
+
+function Indicador({ label, value, hint, icon: Icon, tone = "blue", featured = false }) {
+  const tones = {
     blue: "bg-blue-50 text-blue-700 ring-blue-100",
-    cyan: "bg-cyan-50 text-cyan-700 ring-cyan-100",
-    violet: "bg-violet-50 text-violet-700 ring-violet-100",
-    emerald: "bg-emerald-50 text-emerald-700 ring-emerald-100",
+    green: "bg-emerald-50 text-emerald-700 ring-emerald-100",
+    slate: "bg-slate-100 text-slate-600 ring-slate-200",
     amber: "bg-amber-50 text-amber-700 ring-amber-100",
-    slate: "bg-slate-100 text-slate-700 ring-slate-200",
   };
   return (
-    <article className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:p-5">
-      <div className="flex items-start justify-between gap-3">
+    <article className={`relative min-w-0 overflow-hidden rounded-2xl border p-4 sm:p-5 ${featured ? "border-blue-800 bg-[#102b59] text-white shadow-lg shadow-blue-950/10" : "border-slate-200 bg-white text-slate-900 shadow-[0_4px_16px_rgba(15,35,75,0.045)]"}`}>
+      {featured && <div className="pointer-events-none absolute -right-7 -top-9 h-28 w-28 rounded-full border-[18px] border-white/5" />}
+      <div className="relative flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-xs font-semibold uppercase tracking-wide text-slate-500">{titulo}</p>
-          <p className="mt-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            {(Number(valor) || 0).toLocaleString("es-PE")}
-          </p>
-          {detalle && <p className="mt-1 text-xs text-slate-500">{detalle}</p>}
+          <p className={`text-[10px] font-bold uppercase tracking-[0.13em] ${featured ? "text-blue-100/75" : "text-slate-500"}`}>{label}</p>
+          <p className={`mt-2 text-[2rem] font-extrabold leading-none tracking-[-0.045em] tabular-nums sm:text-[2.25rem] ${featured ? "text-white" : "text-slate-900"}`}>{numero(value)}</p>
+          <p className={`mt-2 text-[11px] leading-relaxed ${featured ? "text-blue-100/75" : "text-slate-500"}`}>{hint}</p>
         </div>
-        <span className={`rounded-xl p-3 ring-1 ${tonos[tono] || tonos.blue}`}>
-          <Icono size={20} />
-        </span>
+        <span className={`shrink-0 rounded-xl p-2.5 ring-1 ${featured ? "bg-white/10 text-white ring-white/15" : tones[tone]}`}><Icon size={19} /></span>
       </div>
     </article>
   );
 }
 
+function TooltipGrafico({ active, payload, label }) {
+  if (!active || !payload?.length) return null;
+  return (
+    <div className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 shadow-xl">
+      <p className="mb-1 text-[11px] font-semibold text-slate-500">{label}</p>
+      <p className="text-sm font-bold tabular-nums text-blue-800">{numero(payload[0].value)} <span className="text-xs font-medium text-slate-500">registros</span></p>
+    </div>
+  );
+}
+
 export default function Reportes() {
-  const [resumen, setResumen] = useState(inicialResumen);
-  const [analitico, setAnalitico] = useState({
-    totalRegistros: 0, totalActivos: 0, totalInactivos: 0,
-    conductoresLicenciaVigente: 0, conductoresLicenciaVencida: 0,
-    tucsPorVencer30Dias: 0, tucsVencidos: 0,
-    segurosPorVencer30Dias: 0, segurosVencidos: 0,
-    vehiculosPorAsociacion: [], comparacionModulos: [], registrosPorMes: [],
-  });
+  const [analitico, setAnalitico] = useState(inicial);
   const [loading, setLoading] = useState(true);
   const [errorCarga, setErrorCarga] = useState(false);
   const [, forceUpdate] = useState(0);
@@ -66,33 +103,18 @@ export default function Reportes() {
     return unsubscribe;
   }, []);
 
-  const cargarDatos = useCallback(async (forzarActualizacion = false) => {
+  const cargarDatos = useCallback(async (forzar = false) => {
     setLoading(true);
     setErrorCarga(false);
     try {
-      if (forzarActualizacion) await refrescarCacheDashboard();
-      // El endpoint analítico ya contiene activos e inactivos por módulo.
-      // Derivamos el resumen de esa misma respuesta para evitar una segunda petición.
-      const analiticoResponse = await obtenerDashboardAnalitico({ forceRefresh: forzarActualizacion });
-      const datosAnaliticos = extraerData(analiticoResponse);
-      const comparacion = datosAnaliticos?.comparacionModulos || [];
-      const activosDe = (modulo) => Number(comparacion.find((item) => item.modulo === modulo)?.activos || 0);
-      setResumen({
-        totalVehiculosActiv: activosDe("Vehículos"),
-        totalConductoresActiv: activosDe("Conductores"),
-        totalAsociacionesActiv: activosDe("Asociaciones"),
-        totalAseguradorasActiv: activosDe("Aseguradoras"),
-        totalTucsActiv: activosDe("TUC"),
-        totalPersonasActiv: activosDe("Personas"),
-        totalEmpadronamientosActiv: activosDe("Empadronamientos"),
-        totalVehiculosSegurosActiv: activosDe("Seguros"),
-      });
-      setAnalitico((actual) => ({
-        ...actual,
-        ...datosAnaliticos,
-        vehiculosPorAsociacion: datosAnaliticos?.vehiculosPorAsociacion || [],
-        comparacionModulos: datosAnaliticos?.comparacionModulos || [],
-        registrosPorMes: datosAnaliticos?.registrosPorMes || [],
+      if (forzar) await refrescarCacheDashboard();
+      const response = await obtenerDashboardAnalitico({ forceRefresh: forzar });
+      const data = extraerData(response);
+      setAnalitico((prev) => ({
+        ...prev, ...data,
+        vehiculosPorAsociacion: data?.vehiculosPorAsociacion || [],
+        comparacionModulos: data?.comparacionModulos || [],
+        registrosPorMes: data?.registrosPorMes || [],
       }));
     } catch (error) {
       console.error("No se pudo cargar el dashboard:", error);
@@ -104,261 +126,192 @@ export default function Reportes() {
 
   useEffect(() => { cargarDatos(); }, [cargarDatos]);
 
-  const handleDescarga = useCallback((tipo) => encolarDescarga(tipo), []);
+  const resumenModulos = useMemo(() => modulos.map((modulo) => {
+    const fila = analitico.comparacionModulos.find((item) => item.modulo === modulo.key);
+    return { ...modulo, activos: Number(fila?.activos) || 0, inactivos: Number(fila?.inactivos) || 0 };
+  }), [analitico.comparacionModulos]);
 
-  const entidades = useMemo(() => [
-    { name: "Vehículos", value: resumen.totalVehiculosActiv, color: "#2563eb" },
-    { name: "Conductores", value: resumen.totalConductoresActiv, color: "#0d9488" },
-    { name: "Asociaciones", value: resumen.totalAsociacionesActiv, color: "#7c3aed" },
-    { name: "Aseguradoras", value: resumen.totalAseguradorasActiv, color: "#db2777" },
-    { name: "Empadronamientos", value: resumen.totalEmpadronamientosActiv, color: "#0891b2" },
-    { name: "TUC", value: resumen.totalTucsActiv, color: "#d97706" },
-    { name: "Personas", value: resumen.totalPersonasActiv, color: "#475569" },
-    { name: "Seguros", value: resumen.totalVehiculosSegurosActiv, color: "#0284c7" },
-  ], [resumen]);
+  const asociaciones = useMemo(() => [...analitico.vehiculosPorAsociacion]
+    .sort((a, b) => (Number(b.cantidad) || 0) - (Number(a.cantidad) || 0))
+    .slice(0, 7), [analitico.vehiculosPorAsociacion]);
 
-  const exportaciones = [
-    ["Padrón vehicular", "vehiculos", Car],
-    ["Registro de conductores", "conductores", Users],
-    ["Directorio de asociaciones", "asociaciones", Handshake],
-    ["Aseguradoras", "aseguradoras", ShieldCheck],
-    ["Empadronamientos", "empadronamientos", NotepadText],
-    ["TUC emitidos", "tucs", CardSim],
-    ["Personas", "personas", Users],
-    ["Vehículos asegurados", "vehiculos-seguros", ShieldCheck],
-  ];
+  const totalAsociados = asociaciones.reduce((sum, item) => sum + (Number(item.cantidad) || 0), 0);
+  const porcentajeActivo = analitico.totalRegistros ? Math.round((analitico.totalActivos / analitico.totalRegistros) * 100) : 0;
 
-  const filaExportacion = ([titulo, tipo, Icono], index) => {
-    const activo = estaDescargando(tipo);
-    return (
-      <div key={tipo} className={`flex items-center justify-between gap-3 py-3 ${index < exportaciones.length - 1 ? "border-b border-slate-100" : ""}`}>
-        <div className="flex min-w-0 items-center gap-3">
-          <span className="rounded-lg bg-blue-50 p-2 text-blue-700"><Icono size={17} /></span>
-          <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-slate-700">{titulo}</p>
-            <p className="text-xs text-slate-400">Archivo Excel (.xlsx)</p>
-          </div>
-        </div>
-        <button onClick={() => handleDescarga(tipo)} disabled={activo}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-blue-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60">
-          {activo ? <><Activity size={14} className="animate-spin" /> Preparando</> : <><DownloadCloud size={14} /> Descargar</>}
-        </button>
-      </div>
-    );
-  };
+  const descargar = (tipo) => encolarDescarga(tipo);
 
   return (
-    <main className="w-full min-w-0 space-y-5 overflow-x-hidden pb-6 sm:space-y-6">
-      <header className="flex flex-col gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="rounded-xl bg-blue-700 p-2 text-white"><BarChart3 size={20} /></span>
-            <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">Dashboard y reportes</h1>
+    <main className="mx-auto w-full min-w-0 max-w-[1600px] space-y-5 overflow-x-hidden pb-8 font-sans text-slate-800 sm:space-y-6">
+      <header className="relative isolate overflow-hidden rounded-[1.6rem] bg-gradient-to-br from-[#0b1e3b] via-[#12366d] to-[#1555a5] px-5 py-6 text-white shadow-[0_14px_34px_rgba(13,45,93,0.2)] sm:px-7 sm:py-7 lg:px-9">
+        <div className="pointer-events-none absolute -right-16 -top-24 -z-10 h-72 w-72 rounded-full border-[38px] border-white/[0.045]" />
+        <div className="pointer-events-none absolute bottom-[-7rem] right-[20%] -z-10 h-64 w-64 rounded-full bg-cyan-300/10 blur-3xl" />
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+          <div className="max-w-2xl">
+            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.17em] text-blue-100">
+              <span className="h-1.5 w-1.5 rounded-full bg-cyan-300 shadow-[0_0_0_4px_rgba(103,232,249,0.12)]" /> Gestión municipal · Transporte
+            </div>
+            <h1 className="text-[1.65rem] font-extrabold leading-tight tracking-[-0.04em] sm:text-3xl lg:text-[2.1rem]">Panel de control</h1>
+            <p className="mt-2 max-w-xl text-xs leading-relaxed text-blue-100/80 sm:text-sm">Indicadores, seguimiento documental y comportamiento de los registros del sistema.</p>
           </div>
-          <p className="mt-2 text-sm text-slate-500">Indicadores generales de la gestión del transporte municipal.</p>
+          <button onClick={() => cargarDatos(true)} disabled={loading} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-xs font-bold text-white shadow-sm backdrop-blur transition hover:bg-white/20 disabled:cursor-wait disabled:opacity-60 sm:w-auto">
+            <RefreshCw size={15} className={loading ? "animate-spin" : ""} /> Actualizar información
+          </button>
         </div>
-        <button onClick={() => cargarDatos(true)} disabled={loading}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-60 sm:w-auto">
-          <RefreshCw size={16} className={loading ? "animate-spin" : ""} /> Actualizar datos
-        </button>
+        <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/15 pt-4 text-[10px] font-medium text-blue-100/75 sm:text-xs">
+          <span className="inline-flex items-center gap-1.5"><Activity size={13} /> Resumen operativo</span>
+          <span className="inline-flex items-center gap-1.5"><CalendarClock size={13} /> Seguimiento de vigencias</span>
+          <span className="inline-flex items-center gap-1.5"><BarChart3 size={13} /> Análisis de registros</span>
+        </div>
       </header>
 
       {errorCarga && (
-        <div className="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-          <AlertTriangle size={19} /> No se pudieron actualizar todos los indicadores. Intenta nuevamente.
+        <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <AlertTriangle className="mt-0.5 shrink-0" size={18} />
+          <div><p className="font-bold">No se pudieron actualizar los indicadores</p><p className="mt-0.5 text-xs text-amber-800">Comprueba tu conexión e inténtalo nuevamente. Se mantienen los últimos datos disponibles.</p></div>
         </div>
       )}
 
-      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <TarjetaIndicador titulo="Registros totales" valor={analitico.totalRegistros} Icono={Database} tono="blue" detalle="En los módulos principales" />
-        <TarjetaIndicador titulo="Registros activos" valor={analitico.totalActivos} Icono={CheckCircle2} tono="emerald" detalle="Estado activo" />
-        <TarjetaIndicador titulo="Registros inactivos" valor={analitico.totalInactivos} Icono={Activity} tono="slate" detalle="Estado inactivo" />
-        <TarjetaIndicador titulo="TUC por vencer" valor={analitico.tucsPorVencer30Dias} Icono={AlertTriangle} tono="amber" detalle="Dentro de los próximos 30 días" />
-      </section>
-
-      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <TarjetaIndicador titulo="Licencias vigentes" valor={analitico.conductoresLicenciaVigente} Icono={CheckCircle2} tono="emerald" detalle="Conductores activos con licencia vigente" />
-        <TarjetaIndicador titulo="Licencias vencidas" valor={analitico.conductoresLicenciaVencida} Icono={AlertTriangle} tono="amber" detalle="Requieren renovación" />
-        <TarjetaIndicador titulo="TUC vencidos" valor={analitico.tucsVencidos} Icono={NotepadText} tono="slate" detalle="Documentos fuera de vigencia" />
-        <TarjetaIndicador titulo="Seguros vencidos" valor={analitico.segurosVencidos} Icono={ShieldCheck} tono="slate" detalle="Pólizas fuera de vigencia" />
-      </section>
-
-      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {entidades.map((item) => (
-          <div key={item.name} className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
-            <span className="text-sm font-medium text-slate-600">{item.name}</span>
-            <strong className="text-lg text-slate-900">{(Number(item.value) || 0).toLocaleString("es-PE")}</strong>
-          </div>
-        ))}
-      </section>
-
-      <section className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-        <article className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-          <div className="mb-5">
-            <div className="flex items-center gap-2">
-              <span className="rounded-lg bg-blue-50 p-2 text-blue-700"><BarChart3 size={17} /></span>
-              <h2 className="font-bold text-slate-900">Registros activos por módulo</h2>
-            </div>
-            <p className="mt-1 text-xs text-slate-500">Volumen actual de registros en cada área.</p>
-          </div>
-          {loading ? <div className="flex h-64 items-center justify-center text-sm text-slate-400">Cargando indicadores…</div> : (
-            <div className="space-y-4">
-              {entidades.map((item) => {
-                const maximo = Math.max(1, ...entidades.map((dato) => Number(dato.value) || 0));
-                const porcentaje = Math.max(item.value > 0 ? 1.5 : 0, ((Number(item.value) || 0) / maximo) * 100);
-                return (
-                  <div key={item.name} className="grid grid-cols-[minmax(0,8.5rem)_1fr_auto] items-center gap-3">
-                    <span className="truncate text-xs font-medium text-slate-600" title={item.name}>{item.name}</span>
-                    <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
-                      <div className="h-full rounded-full transition-all duration-500" style={{ width: `${porcentaje}%`, backgroundColor: item.color }} />
-                    </div>
-                    <strong className="min-w-[2.5rem] text-right text-sm tabular-nums text-slate-800">{(Number(item.value) || 0).toLocaleString("es-PE")}</strong>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-          <div className="mt-5 flex flex-wrap gap-x-4 gap-y-2 border-t border-slate-100 pt-4 text-[11px] text-slate-500">
-            <span>Mayor volumen: <strong className="text-slate-700">{[...entidades].sort((a,b) => b.value-a.value)[0]?.name || "—"}</strong></span>
-            <span>Total: <strong className="text-slate-700">{entidades.reduce((s,e) => s+(Number(e.value)||0),0).toLocaleString("es-PE")}</strong></span>
-          </div>
-        </article>
-
-        <article className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-          <div className="mb-5">
-            <div className="flex items-center gap-2">
-              <span className="rounded-lg bg-indigo-50 p-2 text-indigo-700"><Car size={17} /></span>
-              <h2 className="font-bold text-slate-900">Vehículos por asociación</h2>
-            </div>
-            <p className="mt-1 text-xs text-slate-500">Distribución según empadronamientos activos · Top 8.</p>
-          </div>
-          {analitico.vehiculosPorAsociacion?.length ? (
-            <div className="space-y-4">
-              {[...analitico.vehiculosPorAsociacion]
-                .sort((a,b) => (Number(b.cantidad)||0)-(Number(a.cantidad)||0))
-                .slice(0,8)
-                .map((item,index) => {
-                  const maximo = Math.max(1,...analitico.vehiculosPorAsociacion.map((dato) => Number(dato.cantidad)||0));
-                  const cantidad = Number(item.cantidad)||0;
-                  return (
-                    <div key={item.asociacion || index} className="grid grid-cols-[minmax(0,1fr)_minmax(4rem,1.35fr)_2.5rem] items-center gap-2.5">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-slate-100 text-[10px] font-bold text-slate-500">{index+1}</span>
-                        <span className="truncate text-xs font-medium text-slate-600" title={item.asociacion}>{item.asociacion || "Sin asociación"}</span>
-                      </div>
-                      <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
-                        <div className="h-full rounded-full bg-blue-600 transition-all duration-500" style={{width:`${Math.max(cantidad>0?1.5:0,(cantidad/maximo)*100)}%`}} />
-                      </div>
-                      <strong className="text-right text-sm tabular-nums text-slate-800">{cantidad.toLocaleString("es-PE")}</strong>
-                    </div>
-                  );
-                })}
-            </div>
-          ) : <div className="flex min-h-56 items-center justify-center rounded-xl bg-slate-50 px-5 text-center text-sm text-slate-400">No hay empadronamientos activos asociados para mostrar.</div>}
-          {analitico.vehiculosPorAsociacion?.length > 8 && <p className="mt-4 border-t border-slate-100 pt-3 text-center text-xs text-slate-400">Se muestran las 8 asociaciones con mayor cantidad de vehículos.</p>}
-        </article>
-      </section>
-
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-        <div className="mb-4">
-          <h2 className="font-bold text-slate-900">Evolución de registros</h2>
-          <p className="mt-1 text-xs text-slate-500">Nuevos registros creados por mes, durante los últimos 12 meses.</p>
+      <section>
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <div><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-blue-700">Vista general</p><h2 className="mt-1 text-base font-extrabold tracking-tight text-slate-900">Estado de la gestión</h2></div>
+          {loading && <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-400"><RefreshCw size={12} className="animate-spin" /> Actualizando</span>}
         </div>
-        <div className="h-72 w-full min-w-0">
-          {analitico.registrosPorMes?.length ? (
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={analitico.registrosPorMes} margin={{ top: 8, right: 12, left: -16, bottom: 4 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                <XAxis dataKey="periodo" tick={{ fontSize: 10, fill: "#64748b" }} axisLine={false} tickLine={false} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: "#64748b" }} axisLine={false} tickLine={false} />
-                <Tooltip />
-                <Line type="monotone" dataKey="cantidad" name="Registros nuevos" stroke="#1d4ed8" strokeWidth={3} dot={{ r: 3 }} activeDot={{ r: 5 }} />
-              </LineChart>
-            </ResponsiveContainer>
-          ) : <div className="flex h-full items-center justify-center text-sm text-slate-400">No hay datos históricos disponibles.</div>}
+        <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 xl:grid-cols-4">
+          <Indicador label="Registros totales" value={analitico.totalRegistros} hint="En los módulos principales" icon={Database} featured />
+          <Indicador label="Registros activos" value={analitico.totalActivos} hint={`${porcentajeActivo}% del total registrado`} icon={CheckCircle2} tone="green" />
+          <Indicador label="Registros inactivos" value={analitico.totalInactivos} hint="Registros fuera de operación" icon={LockKeyhole} tone="slate" />
+          <Indicador label="TUC por vencer" value={analitico.tucsPorVencer30Dias} hint="Vencen en los próximos 30 días" icon={CalendarClock} tone="amber" />
         </div>
       </section>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-        <div className="mb-5">
-          <div className="flex items-center gap-2">
-            <span className="rounded-lg bg-slate-100 p-2 text-slate-700"><Activity size={17} /></span>
-            <h2 className="font-bold text-slate-900">Activos e inactivos por módulo</h2>
+      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Indicador label="Licencias vigentes" value={analitico.conductoresLicenciaVigente} hint="Conductores con autorización vigente" icon={CheckCircle2} tone="green" />
+        <Indicador label="Licencias vencidas" value={analitico.conductoresLicenciaVencida} hint="Requieren revisión o renovación" icon={AlertTriangle} tone="amber" />
+        <Indicador label="TUC vencidos" value={analitico.tucsVencidos} hint="Documentos fuera de vigencia" icon={WalletCards} tone="slate" />
+        <Indicador label="Seguros vencidos" value={analitico.segurosVencidos} hint="Pólizas fuera de vigencia" icon={ShieldCheck} tone="slate" />
+      </section>
+
+      <section className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(330px,0.9fr)]">
+        <Panel className="p-4 sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <EncabezadoPanel eyebrow="Actividad · 12 meses" title="Evolución de registros" subtitle="Cantidad de nuevos registros incorporados cada mes." icon={Activity} />
+            <span className="rounded-lg bg-blue-50 px-2.5 py-1.5 text-[10px] font-bold text-blue-800">Tendencia mensual</span>
           </div>
-          <p className="mt-1 text-xs text-slate-500">Comparación directa del estado de los registros en cada módulo.</p>
-        </div>
-        {analitico.comparacionModulos?.length ? (
-          <div className="space-y-4">
-            {analitico.comparacionModulos.map((item,index) => {
-              const activos=Number(item.activos)||0;
-              const inactivos=Number(item.inactivos)||0;
-              const total=activos+inactivos;
-              const porcentaje=total ? (activos/total)*100 : 0;
-              return (
-                <div key={item.modulo || index} className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(9rem,0.8fr)_2fr_auto] sm:items-center sm:gap-4">
-                  <span className="truncate text-xs font-semibold text-slate-700" title={item.modulo}>{item.modulo || "Módulo"}</span>
-                  <div className="flex h-3 overflow-hidden rounded-full bg-slate-100" aria-label={`${activos} activos y ${inactivos} inactivos`}>
-                    <div className="h-full bg-blue-700" style={{width:`${porcentaje}%`}} />
-                    <div className="h-full bg-slate-300" style={{width:`${100-porcentaje}%`}} />
-                  </div>
-                  <div className="flex items-center gap-3 text-[11px] tabular-nums sm:justify-end">
-                    <span className="font-semibold text-blue-700">{activos.toLocaleString("es-PE")} activos</span>
-                    <span className="text-slate-500">{inactivos.toLocaleString("es-PE")} inactivos</span>
-                  </div>
+          <div className="h-[250px] w-full min-w-0 sm:h-[290px]">
+            {analitico.registrosPorMes?.length ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={analitico.registrosPorMes} margin={{ top: 12, right: 8, left: -22, bottom: 0 }}>
+                  <defs><linearGradient id="registrosGradient" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#2563eb" stopOpacity={0.22} /><stop offset="95%" stopColor="#2563eb" stopOpacity={0.015} /></linearGradient></defs>
+                  <CartesianGrid stroke="#e8eef7" strokeDasharray="4 5" vertical={false} />
+                  <XAxis dataKey="periodo" tick={{ fontSize: 10, fill: "#64748b" }} axisLine={false} tickLine={false} tickMargin={10} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: "#94a3b8" }} axisLine={false} tickLine={false} />
+                  <Tooltip content={<TooltipGrafico />} cursor={{ stroke: "#93c5fd", strokeDasharray: "4 4" }} />
+                  <Area type="monotone" dataKey="cantidad" stroke="#2563eb" strokeWidth={3} fill="url(#registrosGradient)" activeDot={{ r: 5, strokeWidth: 0, fill: "#1d4ed8" }} />
+                </AreaChart>
+              </ResponsiveContainer>
+            ) : <div className="flex h-full items-center justify-center rounded-xl bg-slate-50 text-xs text-slate-400">No hay datos históricos disponibles.</div>}
+          </div>
+        </Panel>
+
+        <Panel className="p-4 sm:p-6">
+          <EncabezadoPanel eyebrow="Vencimientos" title="Documentación por atender" subtitle="Documentos que requieren seguimiento." icon={CalendarClock} />
+          <div className="space-y-3">
+            <div className="rounded-2xl border border-amber-200/80 bg-gradient-to-br from-amber-50 to-white p-4">
+              <div className="flex items-center justify-between gap-3"><span className="text-xs font-bold text-amber-900">TUC próximos a vencer</span><span className="rounded-lg bg-amber-100 p-2 text-amber-700"><WalletCards size={17} /></span></div>
+              <p className="mt-2 text-3xl font-extrabold tracking-tight text-amber-950">{numero(analitico.tucsPorVencer30Dias)}</p>
+              <p className="mt-1 text-[11px] text-amber-800">Dentro de los próximos 30 días</p>
+            </div>
+            <div className="rounded-2xl border border-orange-200/80 bg-gradient-to-br from-orange-50 to-white p-4">
+              <div className="flex items-center justify-between gap-3"><span className="text-xs font-bold text-orange-900">Seguros próximos a vencer</span><span className="rounded-lg bg-orange-100 p-2 text-orange-700"><ShieldCheck size={17} /></span></div>
+              <p className="mt-2 text-3xl font-extrabold tracking-tight text-orange-950">{numero(analitico.segurosPorVencer30Dias)}</p>
+              <p className="mt-1 text-[11px] text-orange-800">Pólizas con vencimiento en 30 días</p>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-xl bg-slate-50 p-3"><p className="text-[10px] font-semibold text-slate-500">TUC vencidos</p><p className="mt-1 text-xl font-extrabold text-slate-800">{numero(analitico.tucsVencidos)}</p></div>
+              <div className="rounded-xl bg-slate-50 p-3"><p className="text-[10px] font-semibold text-slate-500">Seguros vencidos</p><p className="mt-1 text-xl font-extrabold text-slate-800">{numero(analitico.segurosVencidos)}</p></div>
+            </div>
+          </div>
+        </Panel>
+      </section>
+
+      <section className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <Panel className="p-4 sm:p-6">
+          <EncabezadoPanel eyebrow="Composición del padrón" title="Registros activos por módulo" subtitle="Comparación del volumen actual entre las áreas del sistema." icon={BarChart3} />
+          <div className="space-y-[18px]">
+            {resumenModulos.map((item) => {
+              const max = Math.max(1, ...resumenModulos.map((x) => x.activos));
+              const width = item.activos ? Math.max(1.5, item.activos / max * 100) : 0;
+              return <div key={item.key}>
+                <div className="mb-1.5 flex items-center justify-between gap-3">
+                  <span className="flex min-w-0 items-center gap-2 text-xs font-semibold text-slate-700"><span className={`rounded-lg p-1.5 ${item.soft}`}><item.Icon size={14} /></span><span className="truncate">{item.name}</span></span>
+                  <strong className="shrink-0 text-xs font-extrabold tabular-nums text-slate-900">{numero(item.activos)}</strong>
                 </div>
-              );
+                <div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full transition-all duration-700" style={{ width: `${width}%`, backgroundColor: item.color }} /></div>
+              </div>;
             })}
           </div>
-        ) : <div className="flex h-40 items-center justify-center text-sm text-slate-400">No hay datos de comparación disponibles.</div>}
-        <div className="mt-5 flex flex-wrap gap-4 border-t border-slate-100 pt-4 text-xs text-slate-500">
-          <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-blue-700" /> Activos</span>
-          <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-slate-300" /> Inactivos</span>
-        </div>
+        </Panel>
+
+        <Panel className="p-4 sm:p-6">
+          <div className="flex items-start justify-between gap-3">
+            <EncabezadoPanel eyebrow="Distribución territorial" title="Vehículos por asociación" subtitle="Asociaciones con más vehículos empadronados." icon={BusFront} />
+            <span className="shrink-0 rounded-lg bg-blue-50 px-2.5 py-1.5 text-[10px] font-bold text-blue-800">Top 7</span>
+          </div>
+          {asociaciones.length ? <div className="space-y-3">
+            {asociaciones.map((item, index) => {
+              const cantidad = Number(item.cantidad) || 0;
+              const max = Math.max(1, ...asociaciones.map((x) => Number(x.cantidad) || 0));
+              const pct = Math.max(cantidad ? 2 : 0, cantidad / max * 100);
+              return <div key={item.asociacion || index} className="flex items-center gap-3 rounded-xl px-2 py-2 transition hover:bg-slate-50">
+                <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[10px] font-extrabold ${index === 0 ? "bg-blue-700 text-white" : "bg-slate-100 text-slate-500"}`}>{index + 1}</span>
+                <div className="min-w-0 flex-1">
+                  <div className="mb-1.5 flex items-center justify-between gap-3"><span className="truncate text-xs font-semibold text-slate-700" title={item.asociacion}>{item.asociacion || "Sin asociación"}</span><strong className="text-xs tabular-nums text-slate-900">{numero(cantidad)}</strong></div>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-gradient-to-r from-blue-700 to-cyan-500" style={{ width: `${pct}%` }} /></div>
+                </div>
+              </div>;
+            })}
+          </div> : <div className="flex min-h-48 items-center justify-center rounded-xl bg-slate-50 px-4 text-center text-xs text-slate-400">No hay empadronamientos activos asociados para mostrar.</div>}
+          <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-[11px] text-slate-500"><span>Vehículos en asociaciones mostradas</span><strong className="text-slate-800">{numero(totalAsociados)}</strong></div>
+        </Panel>
       </section>
 
-      <section className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <article className="flex items-center gap-4 rounded-2xl border border-amber-200 bg-amber-50/70 p-5">
-          <span className="rounded-xl bg-amber-100 p-3 text-amber-700"><AlertTriangle size={24} /></span>
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-amber-900">Seguros próximos a vencer</p>
-            <p className="mt-1 text-3xl font-bold text-amber-950">{Number(analitico.segurosPorVencer30Dias || 0).toLocaleString("es-PE")}</p>
-            <p className="mt-1 text-xs text-amber-800">Pólizas con vencimiento dentro de los próximos 30 días.</p>
+      <Panel className="p-4 sm:p-6">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <EncabezadoPanel eyebrow="Control de calidad" title="Estado de los registros" subtitle="Proporción de elementos activos e inactivos en cada módulo." icon={CheckCircle2} />
+          <div className="mb-5 flex flex-wrap gap-3 text-[10px] font-semibold text-slate-500">
+            <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-blue-700" /> Activos</span>
+            <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-slate-300" /> Inactivos</span>
           </div>
-        </article>
-        <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center gap-3">
-            <span className="rounded-xl bg-blue-50 p-3 text-blue-700"><TrendingUp size={22} /></span>
-            <div>
-              <h2 className="font-bold text-slate-900">Estado general del padrón</h2>
-              <p className="text-xs text-slate-500">Distribución de registros activos e inactivos.</p>
-            </div>
-          </div>
-          <div className="mt-4 flex h-3 overflow-hidden rounded-full bg-slate-100">
-            <div className="bg-blue-700 transition-all" style={{ width: `${analitico.totalRegistros ? (analitico.totalActivos / analitico.totalRegistros) * 100 : 0}%` }} />
-            <div className="bg-slate-300" style={{ width: `${analitico.totalRegistros ? (analitico.totalInactivos / analitico.totalRegistros) * 100 : 0}%` }} />
-          </div>
-          <div className="mt-3 flex justify-between text-xs text-slate-500">
-            <span>Activos: {Number(analitico.totalActivos || 0).toLocaleString("es-PE")}</span>
-            <span>Inactivos: {Number(analitico.totalInactivos || 0).toLocaleString("es-PE")}</span>
-          </div>
-        </article>
-      </section>
+        </div>
+        <div className="grid grid-cols-1 gap-x-8 gap-y-5 md:grid-cols-2">
+          {resumenModulos.map((item) => {
+            const total = item.activos + item.inactivos;
+            const pct = total ? item.activos / total * 100 : 0;
+            return <div key={item.key} className="min-w-0">
+              <div className="mb-2 flex items-center justify-between gap-2"><span className="truncate text-xs font-bold text-slate-700">{item.name}</span><span className="shrink-0 text-[10px] font-semibold tabular-nums text-slate-500">{pct.toFixed(1)}% activos</span></div>
+              <div className="flex h-2.5 overflow-hidden rounded-full bg-slate-100"><div className="rounded-full bg-blue-700 transition-all" style={{ width: `${pct}%` }} /><div className="bg-slate-300" style={{ width: `${100 - pct}%` }} /></div>
+              <div className="mt-1.5 flex justify-between text-[10px] tabular-nums text-slate-500"><span>{numero(item.activos)} activos</span><span>{numero(item.inactivos)} inactivos</span></div>
+            </div>;
+          })}
+        </div>
+      </Panel>
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="border-b border-slate-100 bg-slate-50/80 p-4 sm:p-5">
-          <div className="flex items-center gap-2">
-            <FileSpreadsheet className="text-emerald-700" size={19} />
-            <h2 className="font-bold text-slate-900">Exportación de datos</h2>
-          </div>
-          <p className="mt-1 text-xs text-slate-500">Descarga los listados oficiales de cada módulo en formato Excel.</p>
+      <Panel className="overflow-hidden">
+        <div className="flex flex-col gap-2 border-b border-slate-100 bg-gradient-to-r from-slate-50 to-white px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <EncabezadoPanel eyebrow="Documentos oficiales" title="Exportación de información" subtitle="Descarga los listados de cada módulo en formato Excel." icon={FileSpreadsheet} />
+          <span className="mb-5 inline-flex items-center gap-1.5 self-start rounded-full bg-emerald-50 px-3 py-1.5 text-[10px] font-bold text-emerald-700 sm:self-auto"><CheckCircle2 size={13} /> Exportaciones disponibles</span>
         </div>
-        <div className="grid grid-cols-1 gap-x-8 px-4 sm:grid-cols-2 sm:px-5">
-          {exportaciones.map(filaExportacion)}
+        <div className="grid grid-cols-1 gap-px bg-slate-100 sm:grid-cols-2">
+          {exportaciones.map(([title, tipo, Icon]) => {
+            const busy = estaDescargando(tipo);
+            return <div key={tipo} className="flex min-w-0 items-center justify-between gap-3 bg-white px-4 py-3.5 sm:px-5">
+              <div className="flex min-w-0 items-center gap-3"><span className="rounded-xl bg-blue-50 p-2.5 text-blue-700"><Icon size={17} /></span><div className="min-w-0"><p className="truncate text-xs font-bold text-slate-800">{title}</p><p className="mt-0.5 text-[10px] text-slate-400">Libro de Excel · .xlsx</p></div></div>
+              <button onClick={() => descargar(tipo)} disabled={busy} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-[10px] font-bold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-800 disabled:cursor-not-allowed disabled:opacity-50">{busy ? <><RefreshCw size={13} className="animate-spin" /> En curso</> : <><ArrowDownToLine size={13} /> Descargar</>}</button>
+            </div>;
+          })}
         </div>
-        <div className="flex items-center justify-center gap-2 border-t border-blue-100 bg-blue-50/60 px-4 py-3 text-xs font-medium text-blue-800">
-          <CheckCircle2 size={15} /> Las exportaciones se procesan en segundo plano.
-        </div>
-      </section>
+        <div className="flex items-center gap-2 border-t border-slate-100 bg-slate-50/70 px-4 py-3 text-[10px] text-slate-500 sm:px-6"><CheckCircle2 size={13} className="text-emerald-600" /> Las descargas se gestionan en segundo plano para no interrumpir tu trabajo.</div>
+      </Panel>
     </main>
   );
 }
