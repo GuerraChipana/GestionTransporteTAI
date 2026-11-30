@@ -9,7 +9,7 @@ import { obtenerDashboard, obtenerDashboardAnalitico } from "../../services/repo
 import { encolarDescarga, estaDescargando, suscribir } from "../../services/downloadQueue";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, Cell
+  ResponsiveContainer, Cell, Legend
 } from "recharts";
 
 const inicialResumen = {
@@ -55,7 +55,7 @@ export default function Reportes() {
     conductoresLicenciaVigente: 0, conductoresLicenciaVencida: 0,
     tucsPorVencer30Dias: 0, tucsVencidos: 0,
     segurosPorVencer30Dias: 0, segurosVencidos: 0,
-    vehiculosPorAsociacion: [],
+    vehiculosPorAsociacion: [], comparacionModulos: [],
   });
   const [loading, setLoading] = useState(true);
   const [errorCarga, setErrorCarga] = useState(false);
@@ -80,6 +80,7 @@ export default function Reportes() {
         ...actual,
         ...datosAnaliticos,
         vehiculosPorAsociacion: datosAnaliticos?.vehiculosPorAsociacion || [],
+        comparacionModulos: datosAnaliticos?.comparacionModulos || [],
       }));
     } catch (error) {
       console.error("No se pudo cargar el dashboard:", error);
@@ -135,7 +136,7 @@ export default function Reportes() {
   };
 
   return (
-    <main className="w-full space-y-5 pb-6 sm:space-y-6">
+    <main className="w-full min-w-0 space-y-5 overflow-x-hidden pb-6 sm:space-y-6">
       <header className="flex flex-col gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-2">
@@ -221,6 +222,28 @@ export default function Reportes() {
             </div>
           ) : <div className="flex h-64 items-center justify-center text-center text-sm text-slate-400">No hay empadronamientos activos asociados para mostrar.</div>}
         </article>
+      </section>
+
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <div className="mb-4">
+          <h2 className="font-bold text-slate-900">Comparación de activos e inactivos</h2>
+          <p className="mt-1 text-xs text-slate-500">Permite identificar módulos con mayor volumen de registros fuera de servicio.</p>
+        </div>
+        <div className="h-80 w-full min-w-0">
+          {analitico.comparacionModulos?.length ? (
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={analitico.comparacionModulos} margin={{ top: 8, right: 8, left: -12, bottom: 24 }}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                <XAxis dataKey="modulo" interval={0} angle={-18} textAnchor="end" tick={{ fontSize: 10, fill: "#64748b" }} axisLine={false} tickLine={false} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: "#64748b" }} axisLine={false} tickLine={false} />
+                <Tooltip />
+                <Legend />
+                <Bar dataKey="activos" name="Activos" fill="#1d4ed8" radius={[5, 5, 0, 0]} />
+                <Bar dataKey="inactivos" name="Inactivos" fill="#94a3b8" radius={[5, 5, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          ) : <div className="flex h-full items-center justify-center text-sm text-slate-400">No hay datos de comparación disponibles.</div>}
+        </div>
       </section>
 
       <section className="grid grid-cols-1 gap-5 lg:grid-cols-2">
