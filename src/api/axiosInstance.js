@@ -60,7 +60,10 @@ api.interceptors.request.use(
 
 // Renueva una sola vez ante 401. Las peticiones concurrentes comparten el refresh.
 api.interceptors.response.use(
-  (response) => {\n    notificarCambioEnModulos(response);\n    return response;\n  },
+  (response) => {
+    notificarCambioEnModulos(response);
+    return response;
+  },
   async (error) => {
     const originalRequest = error.config;
     const status = error.response?.status;
