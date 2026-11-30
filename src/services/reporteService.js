@@ -1,18 +1,49 @@
 import api from '../api/axiosInstance';
 
+// Caché en memoria de esta pestaña: evita repetir solicitudes durante la navegación.
+// El backend mantiene su propia caché compartida con la misma duración.
+const CACHE_TTL_MS = 120 * 1000;
+const dashboardCache = new Map();
+const pendingRequests = new Map();
+
+const obtenerConCache = async (key, request, forceRefresh = false) => {
+  const cached = dashboardCache.get(key);
+  if (!forceRefresh && cached && Date.now() - cached.timestamp < CACHE_TTL_MS) {
+    return cached.data;
+  }
+
+  if (!forceRefresh && pendingRequests.has(key)) {
+    return pendingRequests.get(key);
+  }
+
+  const promise = request()
+    .then((response) => {
+      const data = response.data;
+      dashboardCache.set(key, { data, timestamp: Date.now() });
+      return data;
+    })
+    .finally(() => pendingRequests.delete(key));
+
+  pendingRequests.set(key, promise);
+  return promise;
+};
+
+export const invalidarCacheLocalDashboard = () => dashboardCache.clear();
+
+export const refrescarCacheDashboard = async () => {
+  await api.post("/reportes/dashboard/cache/refresh");
+  invalidarCacheLocalDashboard();
+};
+
+export const obtenerDashboard = ({ forceRefresh = false } = {}) =>
+  obtenerConCache("resumen", () => api.get("/reportes/dashboard"), forceRefresh);
+
+export const obtenerDashboardAnalitico = ({ forceRefresh = false } = {}) =>
+  obtenerConCache("analitico", () => api.get("/reportes/dashboard/analitico"), forceRefresh);
+
 const getAuthHeaders = () => {
   const token = localStorage.getItem("token");
   return { headers: { Authorization: `Bearer ${token}` } };
-};
-
-export const obtenerDashboard = async () => {
-  const response = await api.get("/reportes/dashboard");
-  return response.data;
-};
-
-export const obtenerDashboardAnalitico = async () => {
-  const response = await api.get("/reportes/dashboard/analitico");
-  return response.data;
 };
 
 export const descargarExcel = async (tipo) => {
