@@ -20,6 +20,7 @@ async function collectJavaScript(directory) {
       entry.isFile() &&
       entry.name.endsWith(".js") &&
       !/^vendor(?:_|-|\.)/i.test(entry.name) &&
+      !/^rolldown-runtime(?:_|-|\.)/i.test(entry.name) &&
       !entry.name.endsWith(".protected.js")
     ) {
       files.push(fullPath);
