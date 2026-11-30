@@ -137,6 +137,16 @@ table {
     box-shadow: 0 2px 8px rgb(15 23 42 / 0.045);
   }
 
+  .overflow-x-auto table tbody tr {
+    border-left: 3px solid #1d4ed8;
+  }
+
+  .overflow-x-auto table tbody tr > td:nth-child(2) {
+    background: #f8fafc;
+    color: #1e3a8a;
+    font-weight: 700;
+  }
+
   .overflow-x-auto table tbody tr > td {
     display: flex;
     align-items: center;
