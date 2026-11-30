@@ -5,7 +5,7 @@ import {
   TrendingUp, AlertTriangle, Database, RefreshCw
 } from "lucide-react";
 import { CardSim } from "lucide-react";
-import { obtenerDashboard, obtenerDashboardAnalitico, refrescarCacheDashboard } from "../../services/reporteService";
+import { obtenerDashboardAnalitico, refrescarCacheDashboard } from "../../services/reporteService";
 import { encolarDescarga, estaDescargando, suscribir } from "../../services/downloadQueue";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -71,12 +71,22 @@ export default function Reportes() {
     setErrorCarga(false);
     try {
       if (forzarActualizacion) await refrescarCacheDashboard();
-      const [resumenResponse, analiticoResponse] = await Promise.all([
-        obtenerDashboard({ forceRefresh: forzarActualizacion }),
-        obtenerDashboardAnalitico({ forceRefresh: forzarActualizacion }),
-      ]);
-      setResumen(extraerData(resumenResponse) || inicialResumen);
+      // El endpoint analítico ya contiene activos e inactivos por módulo.
+      // Derivamos el resumen de esa misma respuesta para evitar una segunda petición.
+      const analiticoResponse = await obtenerDashboardAnalitico({ forceRefresh: forzarActualizacion });
       const datosAnaliticos = extraerData(analiticoResponse);
+      const comparacion = datosAnaliticos?.comparacionModulos || [];
+      const activosDe = (modulo) => Number(comparacion.find((item) => item.modulo === modulo)?.activos || 0);
+      setResumen({
+        totalVehiculosActiv: activosDe("Vehículos"),
+        totalConductoresActiv: activosDe("Conductores"),
+        totalAsociacionesActiv: activosDe("Asociaciones"),
+        totalAseguradorasActiv: activosDe("Aseguradoras"),
+        totalTucsActiv: activosDe("TUC"),
+        totalPersonasActiv: activosDe("Personas"),
+        totalEmpadronamientosActiv: activosDe("Empadronamientos"),
+        totalVehiculosSegurosActiv: activosDe("Seguros"),
+      });
       setAnalitico((actual) => ({
         ...actual,
         ...datosAnaliticos,
