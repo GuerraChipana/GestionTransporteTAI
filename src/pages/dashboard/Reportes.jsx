@@ -5,7 +5,7 @@ import {
   TrendingUp, AlertTriangle, Database, RefreshCw
 } from "lucide-react";
 import { CardSim } from "lucide-react";
-import { obtenerDashboard, obtenerDashboardAnalitico } from "../../services/reporteService";
+import { obtenerDashboard, obtenerDashboardAnalitico, refrescarCacheDashboard } from "../../services/reporteService";
 import { encolarDescarga, estaDescargando, suscribir } from "../../services/downloadQueue";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -66,7 +66,7 @@ export default function Reportes() {
     return unsubscribe;
   }, []);
 
-  const cargarDatos = useCallback(async () => {
+  const cargarDatos = useCallback(async (forzarActualizacion = false) => {
     setLoading(true);
     setErrorCarga(false);
     try {
@@ -146,7 +146,7 @@ export default function Reportes() {
           </div>
           <p className="mt-2 text-sm text-slate-500">Indicadores generales de la gestión del transporte municipal.</p>
         </div>
-        <button onClick={cargarDatos} disabled={loading}
+        <button onClick={() => cargarDatos(true)} disabled={loading}
           className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-60 sm:w-auto">
           <RefreshCw size={16} className={loading ? "animate-spin" : ""} /> Actualizar datos
         </button>
