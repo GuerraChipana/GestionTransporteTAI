@@ -108,7 +108,7 @@ table {
     max-width: 100%;
   }
 
-  table {
+  .overflow-x-auto table {
     display: block;
     width: 100% !important;
     min-width: 0 !important;
@@ -117,17 +117,17 @@ table {
     white-space: normal !important;
   }
 
-  table thead {
+  .overflow-x-auto table thead {
     display: none !important;
   }
 
-  table tbody {
+  .overflow-x-auto table tbody {
     display: grid;
     gap: 0.75rem;
     width: 100%;
   }
 
-  table tbody tr {
+  .overflow-x-auto table tbody tr {
     display: block;
     min-width: 0;
     overflow: hidden;
@@ -137,7 +137,7 @@ table {
     box-shadow: 0 2px 8px rgb(15 23 42 / 0.045);
   }
 
-  table tbody tr > td {
+  .overflow-x-auto table tbody tr > td {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -149,11 +149,11 @@ table {
     white-space: normal;
   }
 
-  table tbody tr > td:last-child {
+  .overflow-x-auto table tbody tr > td:last-child {
     border-bottom: 0;
   }
 
-  table tbody tr > td::before {
+  .overflow-x-auto table tbody tr > td::before {
     content: attr(data-mobile-label);
     flex: 0 0 38%;
     max-width: 42%;
@@ -166,47 +166,47 @@ table {
     text-transform: uppercase;
   }
 
-  table tbody tr > td[colspan] {
+  .overflow-x-auto table tbody tr > td[colspan] {
     display: block;
     text-align: center;
   }
 
-  table tbody tr > td[colspan]::before {
+  .overflow-x-auto table tbody tr > td[colspan]::before {
     content: none;
   }
 
-  table tbody tr > td:has(> div.justify-center),
-  table tbody tr > td:has(button) {
+  .overflow-x-auto table tbody tr > td:has(> div.justify-center),
+  .overflow-x-auto table tbody tr > td:has(button) {
     flex-wrap: wrap;
   }
 
-  table tbody tr > td:has(button) {
+  .overflow-x-auto table tbody tr > td:has(button) {
     justify-content: flex-end;
     background: #f8fafc;
   }
 
-  table tbody tr > td:has(button)::before {
+  .overflow-x-auto table tbody tr > td:has(button)::before {
     margin-right: auto;
   }
 
-  table tbody tr > td img {
+  .overflow-x-auto table tbody tr > td img {
     max-width: 5rem;
     object-fit: cover;
   }
 
   /* Evita que el contenido de una celda desborde la tarjeta. */
-  table tbody tr > td > * {
+  .overflow-x-auto table tbody tr > td > * {
     min-width: 0;
     max-width: 100%;
   }
 }
 
 @media (max-width: 640px) {
-  table tbody tr > td {
+  .overflow-x-auto table tbody tr > td {
     padding: 0.65rem 0.75rem !important;
     gap: 0.65rem;
   }
-  table tbody tr > td::before {
+  .overflow-x-auto table tbody tr > td::before {
     flex-basis: 34%;
     font-size: 0.61rem;
   }
