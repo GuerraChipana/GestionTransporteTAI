@@ -102,7 +102,7 @@ export default function Tucs() {
   };
 
   return (
-    <div className="flex flex-col h-full bg-white rounded-2xl shadow-sm p-6 border border-slate-100 animate-[fadeIn_0.3s_ease-out]">
+    <div className="flex flex-col h-full bg-white rounded-2xl shadow-sm p-3 sm:p-6 border border-slate-100 animate-[fadeIn_0.3s_ease-out] min-w-0 w-full">
 
       <TableToolbar
         busqueda={busqueda}
@@ -114,8 +114,8 @@ export default function Tucs() {
         searchPlaceholder="Buscar por N° TUC o Placa..."
       />
 
-      <div className="overflow-x-auto rounded-t-xl border border-slate-200">
-        <table className="w-full text-left border-collapse whitespace-nowrap">
+      <div className="overflow-x-auto overscroll-x-contain rounded-xl rounded-t-xl border border-slate-200">
+        <table className="min-w-[720px] w-full text-left border-collapse whitespace-nowrap">
           <thead className="bg-slate-50 text-slate-700 text-sm">
             <tr>
               <th className="p-4 font-semibold border-b">N° Fila</th>
