@@ -27,8 +27,8 @@ Options -Indexes
     Header set Expires "0"
   </FilesMatch>
 
-  # Assets de Vite: sus nombres incluyen hash y pueden cachearse a largo plazo.
-  <FilesMatch "^(assets/)?[^/]+-[A-Za-z0-9_-]{8,}\.(js|css)$">
+  # Los bundles de Vite tienen nombres con hash y pueden cachearse a largo plazo.
+  <FilesMatch "^[^/]+-[A-Za-z0-9_-]{8,}\.(js|css)$">
     Header set Cache-Control "public, max-age=31536000, immutable"
   </FilesMatch>
 </IfModule>
