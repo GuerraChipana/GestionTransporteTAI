@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import './index.css'\nimport './utils/responsiveTables.js'
+import './index.css'
+import './utils/responsiveTables.js'
 import App from './App.jsx'
 import { ThemeProvider } from './context/ThemeContext'
 
