@@ -16,6 +16,17 @@ const clearLocalSession = () => {
 
 const extractPayload = (response) => response?.data?.data ?? response?.data ?? response ?? {};
 
+const notificarCambioEnModulos = (response) => {
+  const method = response?.config?.method?.toLowerCase();
+  const url = response?.config?.url ?? "";
+  const esMutacion = ["post", "put", "patch", "delete"].includes(method);
+  const esModuloAnalitico = /\/(vehiculos|personas|conductores|asociaciones|empadronamientos|tucs|aseguradoras|vehiculos-seguros)(\/|$)/i.test(url);
+
+  if (esMutacion && esModuloAnalitico && typeof window !== "undefined") {
+    window.dispatchEvent(new Event("tai:dashboard-cache-invalidate"));
+  }
+};
+
 const refreshAccessToken = async () => {
   const refreshToken = localStorage.getItem("refreshToken");
   if (!refreshToken) throw new Error("No existe refresh token");
@@ -49,7 +60,7 @@ api.interceptors.request.use(
 
 // Renueva una sola vez ante 401. Las peticiones concurrentes comparten el refresh.
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {\n    notificarCambioEnModulos(response);\n    return response;\n  },
   async (error) => {
     const originalRequest = error.config;
     const status = error.response?.status;
