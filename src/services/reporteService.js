@@ -28,7 +28,14 @@ const obtenerConCache = async (key, request, forceRefresh = false) => {
   return promise;
 };
 
-export const invalidarCacheLocalDashboard = () => dashboardCache.clear();
+export const invalidarCacheLocalDashboard = () => {
+  dashboardCache.clear();
+  pendingRequests.clear();
+};
+
+if (typeof window !== "undefined") {
+  window.addEventListener("tai:dashboard-cache-invalidate", invalidarCacheLocalDashboard);
+}
 
 export const refrescarCacheDashboard = async () => {
   await api.post("/reportes/dashboard/cache/refresh");
