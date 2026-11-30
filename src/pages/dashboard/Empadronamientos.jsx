@@ -161,7 +161,7 @@ export default function Empadronamientos() {
                       {e.vehiculo?.placa || "N/A"}
                     </span>
                   </td>
-                  <td className="p-4 text-sm font-medium text-slate-700 max-w-[200px] truncate" title={e.asociacion?.nombre}>
+                  <td className="p-4 text-sm font-medium text-slate-700 max-w-[365px] truncate" title={e.asociacion?.nombre}>
                     {e.asociacion?.nombre || "N/A"}
                   </td>
                   <td className="p-4 text-sm text-center">
