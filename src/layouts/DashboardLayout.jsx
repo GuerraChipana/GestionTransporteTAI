@@ -78,11 +78,7 @@ export default function DashboardLayout() {
         };
     }, []);
 
-    const visibleNavigation = navigation.filter((item) => {
-        if (item.roles?.includes("superadministrador") && !isSuperOrAdmin) return false;
-        if (item.roles && item.to === "/dashboard/reportes") return item.roles.includes(role);
-        return true;
-    });
+    const visibleNavigation = navigation.filter((item) => !item.roles || item.roles.includes(role));
 
     const sidebarContent = (mobile = false) => (
         <>
