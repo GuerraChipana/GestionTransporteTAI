@@ -99,3 +99,115 @@ table {
   width: 0;
   height: 0;
 }
+
+/* Tablas adaptables: en móvil/tablet se convierten en tarjetas legibles. */
+@media (max-width: 1023px) {
+  .overflow-x-auto:has(> table),
+  .overflow-x-auto:has(table) {
+    overflow: visible !important;
+    max-width: 100%;
+  }
+
+  table {
+    display: block;
+    width: 100% !important;
+    min-width: 0 !important;
+    border-collapse: separate !important;
+    border-spacing: 0 0.7rem !important;
+    white-space: normal !important;
+  }
+
+  table thead {
+    display: none !important;
+  }
+
+  table tbody {
+    display: grid;
+    gap: 0.75rem;
+    width: 100%;
+  }
+
+  table tbody tr {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.9rem;
+    background: #fff;
+    box-shadow: 0 2px 8px rgb(15 23 42 / 0.045);
+  }
+
+  table tbody tr > td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-width: 0;
+    padding: 0.7rem 0.85rem !important;
+    border-bottom: 1px solid #f1f5f9;
+    text-align: right;
+    white-space: normal;
+  }
+
+  table tbody tr > td:last-child {
+    border-bottom: 0;
+  }
+
+  table tbody tr > td::before {
+    content: attr(data-mobile-label);
+    flex: 0 0 38%;
+    max-width: 42%;
+    color: #64748b;
+    font-size: 0.66rem;
+    line-height: 1.25;
+    font-weight: 800;
+    letter-spacing: 0.045em;
+    text-align: left;
+    text-transform: uppercase;
+  }
+
+  table tbody tr > td[colspan] {
+    display: block;
+    text-align: center;
+  }
+
+  table tbody tr > td[colspan]::before {
+    content: none;
+  }
+
+  table tbody tr > td:has(> div.justify-center),
+  table tbody tr > td:has(button) {
+    flex-wrap: wrap;
+  }
+
+  table tbody tr > td:has(button) {
+    justify-content: flex-end;
+    background: #f8fafc;
+  }
+
+  table tbody tr > td:has(button)::before {
+    margin-right: auto;
+  }
+
+  table tbody tr > td img {
+    max-width: 5rem;
+    object-fit: cover;
+  }
+
+  /* Evita que el contenido de una celda desborde la tarjeta. */
+  table tbody tr > td > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  table tbody tr > td {
+    padding: 0.65rem 0.75rem !important;
+    gap: 0.65rem;
+  }
+  table tbody tr > td::before {
+    flex-basis: 34%;
+    font-size: 0.61rem;
+  }
+}
