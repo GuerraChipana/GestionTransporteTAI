@@ -11,7 +11,7 @@ export default function TablePagination({
   if (totalRegistros === 0) return null;
 
   return (
-    <div className="flex flex-col sm:flex-row items-center justify-between p-4 border border-t-0 border-slate-200 rounded-b-xl bg-slate-50 gap-4">
+    <div className="flex flex-col sm:flex-row items-center justify-between p-3 sm:p-4 border border-t-0 border-slate-200 rounded-b-xl bg-slate-50 gap-4">
       <span className="text-sm text-slate-600 text-center sm:text-left">
         Mostrando <span className="font-bold text-slate-800">{indicePrimerRegistro + 1}</span> a <span className="font-bold text-slate-800">{Math.min(indiceUltimoRegistro, totalRegistros)}</span> de <span className="font-bold text-slate-800">{totalRegistros}</span> resultados
       </span>
@@ -20,12 +20,12 @@ export default function TablePagination({
         <button
           onClick={() => setPaginaActual(prev => Math.max(prev - 1, 1))}
           disabled={paginaActual === 1}
-          className="p-2 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          className="min-h-11 min-w-11 p-2 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         >
           <ChevronLeft size={18} />
         </button>
 
-        <div className="flex items-center px-4 font-medium text-sm text-slate-700 bg-white border border-slate-200 rounded-lg">
+        <div className="flex min-h-11 items-center px-4 font-medium text-sm text-slate-700 bg-white border border-slate-200 rounded-lg">
           Página {paginaActual} de {totalPaginas}
         </div>
 
