@@ -83,6 +83,12 @@ for (const inputFile of files) {
   const protectedCode = await readFile(outputFile, "utf8");
   await writeFile(inputFile, protectedCode, "utf8");
   await unlink(outputFile);
+
+  const syntaxCheck = spawnSync(process.execPath, ["--check", inputFile], { stdio: "inherit" });
+  if (syntaxCheck.error) throw syntaxCheck.error;
+  if (syntaxCheck.status !== 0) {
+    throw new Error(`El chunk protegido no supera la validacion de sintaxis: ${inputFile}`);
+  }
   console.log(`Chunk protegido: ${basename(inputFile)}`);
 }
 
