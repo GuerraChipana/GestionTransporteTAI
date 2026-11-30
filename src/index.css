@@ -226,8 +226,10 @@ table {
 
   [class*="fixed"][class*="inset-0"][class*="z-50"] > div {
     width: 100%;
-    max-width: 48rem;
     max-height: calc(100dvh - 1rem);
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
     margin: auto;
     border-radius: 1rem;
   }
