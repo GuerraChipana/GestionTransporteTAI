@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Activity, AlertTriangle, ArrowDownToLine, ArrowUpRight, BarChart3, BusFront,
-  CalendarClock, CarFront, CheckCircle2, ChevronRight, Database, FileSpreadsheet,
+  Activity, AlertTriangle, ArrowDownToLine, BarChart3, BusFront,
+  CalendarClock, CarFront, CheckCircle2, Database, FileSpreadsheet,
   Handshake, LockKeyhole, RefreshCw, ShieldCheck, Users, WalletCards
 } from "lucide-react";
 import { encolarDescarga, estaDescargando, suscribir } from "../../services/downloadQueue";
 import { obtenerDashboardAnalitico, refrescarCacheDashboard } from "../../services/reporteService";
 import {
-  Area, AreaChart, CartesianGrid, Line, LineChart, ResponsiveContainer,
+  Area, AreaChart, CartesianGrid, LineChart, ResponsiveContainer,
   Tooltip, XAxis, YAxis
 } from "recharts";
 
