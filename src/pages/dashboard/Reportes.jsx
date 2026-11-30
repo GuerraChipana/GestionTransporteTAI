@@ -142,25 +142,68 @@ export default function Reportes() {
 
   return (
     <main className="mx-auto w-full min-w-0 max-w-[1600px] space-y-5 overflow-x-hidden pb-8 font-sans text-slate-800 sm:space-y-6">
-      <header className="relative isolate overflow-hidden rounded-[1.6rem] bg-gradient-to-br from-[#0b1e3b] via-[#12366d] to-[#1555a5] px-5 py-6 text-white shadow-[0_14px_34px_rgba(13,45,93,0.2)] sm:px-7 sm:py-7 lg:px-9">
-        <div className="pointer-events-none absolute -right-16 -top-24 -z-10 h-72 w-72 rounded-full border-[38px] border-white/[0.045]" />
-        <div className="pointer-events-none absolute bottom-[-7rem] right-[20%] -z-10 h-64 w-64 rounded-full bg-cyan-300/10 blur-3xl" />
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-          <div className="max-w-2xl">
-            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.17em] text-blue-100">
-              <span className="h-1.5 w-1.5 rounded-full bg-cyan-300 shadow-[0_0_0_4px_rgba(103,232,249,0.12)]" /> Gestión municipal · Transporte
+      <header className="relative isolate overflow-hidden rounded-[1.8rem] bg-[#071a36] text-white shadow-[0_22px_55px_rgba(7,26,54,0.24)]">
+        <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_78%_18%,rgba(37,99,235,0.42),transparent_38%),radial-gradient(ellipse_at_15%_100%,rgba(8,145,178,0.2),transparent_42%),linear-gradient(115deg,#071a36_0%,#0c2852_58%,#123f7b_100%)]" />
+        <div className="pointer-events-none absolute -right-24 -top-36 -z-10 h-[26rem] w-[26rem] rounded-full border border-cyan-100/10" />
+        <div className="pointer-events-none absolute -right-10 -top-24 -z-10 h-[22rem] w-[22rem] rounded-full border border-cyan-100/[0.07]" />
+        <div className="grid min-h-[330px] grid-cols-1 items-center gap-8 px-5 py-7 sm:px-8 sm:py-9 lg:grid-cols-[minmax(0,1fr)_minmax(360px,0.88fr)] lg:gap-5 lg:px-10 lg:py-10">
+          <div className="relative z-10 max-w-2xl">
+            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-cyan-200/20 bg-cyan-100/[0.09] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.19em] text-cyan-100">
+              <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-300 opacity-60" /><span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-300" /></span>
+              Inteligencia de gestión · Transporte municipal
             </div>
-            <h1 className="text-[1.65rem] font-extrabold leading-tight tracking-[-0.04em] sm:text-3xl lg:text-[2.1rem]">Panel de control</h1>
-            <p className="mt-2 max-w-xl text-xs leading-relaxed text-blue-100/80 sm:text-sm">Indicadores, seguimiento documental y comportamiento de los registros del sistema.</p>
+            <h1 className="max-w-xl text-[2.15rem] font-black leading-[1.06] tracking-[-0.055em] sm:text-4xl lg:text-[3.15rem]">Datos claros.<br /><span className="bg-gradient-to-r from-cyan-200 via-sky-300 to-blue-200 bg-clip-text text-transparent">Mejores decisiones.</span></h1>
+            <p className="mt-4 max-w-lg text-sm leading-6 text-blue-100/75 sm:text-[15px]">Una visión integral de la gestión del transporte: actividad, registros, asociaciones y documentación por vencer.</p>
+            <div className="mt-7 flex flex-col gap-3 min-[420px]:flex-row min-[420px]:items-center">
+              <button onClick={() => cargarDatos(true)} disabled={loading} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-xs font-extrabold text-[#102b59] shadow-[0_8px_24px_rgba(0,0,0,0.16)] transition hover:-translate-y-0.5 hover:bg-cyan-50 disabled:cursor-wait disabled:opacity-60">
+                <RefreshCw size={15} className={loading ? "animate-spin" : ""} /> Actualizar indicadores
+              </button>
+              <span className="inline-flex items-center justify-center gap-2 text-[11px] font-medium text-blue-100/65 min-[420px]:justify-start"><ShieldCheck size={14} className="text-cyan-200" /> Información consolidada del sistema</span>
+            </div>
           </div>
-          <button onClick={() => cargarDatos(true)} disabled={loading} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-xs font-bold text-white shadow-sm backdrop-blur transition hover:bg-white/20 disabled:cursor-wait disabled:opacity-60 sm:w-auto">
-            <RefreshCw size={15} className={loading ? "animate-spin" : ""} /> Actualizar información
-          </button>
+
+          <div className="relative mx-auto w-full max-w-[510px] lg:ml-auto lg:mr-0">
+            <div className="absolute -inset-5 rounded-[2rem] bg-blue-400/10 blur-2xl" />
+            <div className="relative overflow-hidden rounded-[1.5rem] border border-white/15 bg-white/[0.085] p-4 shadow-[0_24px_65px_rgba(0,0,0,0.25)] backdrop-blur-xl sm:p-5">
+              <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-4">
+                <div><p className="text-[9px] font-bold uppercase tracking-[0.2em] text-cyan-100/70">Resumen ejecutivo</p><p className="mt-1 text-sm font-bold text-white">Panorama operativo</p></div>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/20 bg-emerald-300/10 px-2.5 py-1 text-[9px] font-bold text-emerald-200"><span className="h-1.5 w-1.5 rounded-full bg-emerald-300" /> EN LÍNEA</span>
+              </div>
+              <div className="mt-4 grid grid-cols-2 gap-3">
+                <div className="rounded-xl border border-white/10 bg-[#071a36]/35 p-3.5">
+                  <div className="flex items-center justify-between text-blue-100/65"><span className="text-[9px] font-semibold uppercase tracking-wider">Registros totales</span><Database size={14} /></div>
+                  <p className="mt-2 text-2xl font-black tracking-tight text-white tabular-nums">{numero(analitico.totalRegistros)}</p>
+                  <p className="mt-1 text-[9px] text-cyan-100/65">Base de gestión municipal</p>
+                </div>
+                <div className="rounded-xl border border-white/10 bg-[#071a36]/35 p-3.5">
+                  <div className="flex items-center justify-between text-blue-100/65"><span className="text-[9px] font-semibold uppercase tracking-wider">Registros activos</span><Activity size={14} /></div>
+                  <p className="mt-2 text-2xl font-black tracking-tight text-white tabular-nums">{porcentajeActivo}<span className="ml-0.5 text-sm text-cyan-200">%</span></p>
+                  <p className="mt-1 text-[9px] text-cyan-100/65">Participación activa</p>
+                </div>
+              </div>
+              <div className="mt-3 rounded-xl border border-white/10 bg-[#071a36]/30 p-3.5">
+                <div className="mb-3 flex items-center justify-between gap-3"><div><p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-blue-100/60">Movimiento reciente</p><p className="mt-1 text-xs font-bold text-white">Evolución de registros</p></div><span className="rounded-lg bg-cyan-200/10 px-2 py-1 text-[9px] font-bold text-cyan-100">12 MESES</span></div>
+                <div className="flex h-[82px] items-end gap-1.5 sm:gap-2">
+                  {(analitico.registrosPorMes || []).slice(-12).map((item, index, arr) => {
+                    const max = Math.max(1, ...arr.map((x) => Number(x.cantidad) || 0));
+                    const height = Math.max(5, (Number(item.cantidad) || 0) / max * 100);
+                    return <div key={item.periodo || index} className="group relative flex h-full min-w-0 flex-1 items-end"><div title={`${item.periodo}: ${numero(item.cantidad)} registros`} className={`w-full rounded-t-[5px] transition-all duration-500 ${index === arr.length - 1 ? "bg-cyan-300 shadow-[0_0_16px_rgba(103,232,249,0.35)]" : "bg-gradient-to-t from-blue-500/65 to-sky-300/85"}`} style={{ height: `${height}%` }} /></div>;
+                  })}
+                  {(!analitico.registrosPorMes || analitico.registrosPorMes.length === 0) && <div className="flex w-full items-center justify-center text-[10px] text-blue-100/45">Histórico disponible al cargar datos</div>}
+                </div>
+                <div className="mt-2 flex justify-between text-[8px] font-medium text-blue-100/45"><span>Anterior</span><span>Actual</span></div>
+              </div>
+              <div className="mt-3 flex items-center justify-between gap-3 px-1 text-[9px] text-blue-100/55"><span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-cyan-300" /> Indicadores del sistema</span><span>Panel analítico TAI</span></div>
+            </div>
+            <div className="absolute -bottom-4 -left-3 hidden rounded-xl border border-white/15 bg-[#123b70]/95 px-3.5 py-2.5 shadow-xl backdrop-blur sm:block">
+              <p className="text-[8px] font-bold uppercase tracking-wider text-blue-100/60">Control documental</p><p className="mt-1 flex items-center gap-1.5 text-xs font-extrabold text-white"><CalendarClock size={13} className="text-amber-300" /> {numero(analitico.tucsPorVencer30Dias + analitico.segurosPorVencer30Dias)} por atender</p>
+            </div>
+          </div>
         </div>
-        <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/15 pt-4 text-[10px] font-medium text-blue-100/75 sm:text-xs">
-          <span className="inline-flex items-center gap-1.5"><Activity size={13} /> Resumen operativo</span>
-          <span className="inline-flex items-center gap-1.5"><CalendarClock size={13} /> Seguimiento de vigencias</span>
-          <span className="inline-flex items-center gap-1.5"><BarChart3 size={13} /> Análisis de registros</span>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/10 bg-black/10 px-5 py-3 text-[9px] font-semibold uppercase tracking-[0.13em] text-blue-100/55 sm:px-8">
+          <span className="inline-flex items-center gap-1.5"><Activity size={12} /> Resumen operativo</span>
+          <span className="inline-flex items-center gap-1.5"><CalendarClock size={12} /> Seguimiento de vigencias</span>
+          <span className="inline-flex items-center gap-1.5"><BarChart3 size={12} /> Análisis de registros</span>
         </div>
       </header>
 
