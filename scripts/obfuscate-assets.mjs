@@ -1,4 +1,4 @@
-import { readdir, readFile, writeFile, unlink } from "node:fs/promises";
+import { readdir, readFile, writeFile, unlink, copyFile } from "node:fs/promises";
 import { join, dirname, basename } from "node:path";
 import { spawnSync } from "node:child_process";
 
@@ -93,4 +93,6 @@ for (const inputFile of files) {
   console.log(`Chunk protegido: ${basename(inputFile)}`);
 }
 
+await copyFile(join(process.cwd(), "public", ".htaccess"), join(process.cwd(), "dist", ".htaccess"));
+console.log("Reglas de cPanel copiadas a dist/.htaccess.");
 console.log(`Protección selectiva completada: ${files.length} chunk(s). Dependencias vendor excluidas.`);
