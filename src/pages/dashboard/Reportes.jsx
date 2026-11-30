@@ -9,7 +9,7 @@ import { obtenerDashboard, obtenerDashboardAnalitico } from "../../services/repo
 import { encolarDescarga, estaDescargando, suscribir } from "../../services/downloadQueue";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, Cell, Legend
+  ResponsiveContainer, Cell, Legend, LineChart, Line
 } from "recharts";
 
 const inicialResumen = {
@@ -55,7 +55,7 @@ export default function Reportes() {
     conductoresLicenciaVigente: 0, conductoresLicenciaVencida: 0,
     tucsPorVencer30Dias: 0, tucsVencidos: 0,
     segurosPorVencer30Dias: 0, segurosVencidos: 0,
-    vehiculosPorAsociacion: [], comparacionModulos: [],
+    vehiculosPorAsociacion: [], comparacionModulos: [], registrosPorMes: [],
   });
   const [loading, setLoading] = useState(true);
   const [errorCarga, setErrorCarga] = useState(false);
@@ -81,6 +81,7 @@ export default function Reportes() {
         ...datosAnaliticos,
         vehiculosPorAsociacion: datosAnaliticos?.vehiculosPorAsociacion || [],
         comparacionModulos: datosAnaliticos?.comparacionModulos || [],
+        registrosPorMes: datosAnaliticos?.registrosPorMes || [],
       }));
     } catch (error) {
       console.error("No se pudo cargar el dashboard:", error);
@@ -222,6 +223,26 @@ export default function Reportes() {
             </div>
           ) : <div className="flex h-64 items-center justify-center text-center text-sm text-slate-400">No hay empadronamientos activos asociados para mostrar.</div>}
         </article>
+      </section>
+
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <div className="mb-4">
+          <h2 className="font-bold text-slate-900">Evolución de registros</h2>
+          <p className="mt-1 text-xs text-slate-500">Nuevos registros creados por mes, durante los últimos 12 meses.</p>
+        </div>
+        <div className="h-72 w-full min-w-0">
+          {analitico.registrosPorMes?.length ? (
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={analitico.registrosPorMes} margin={{ top: 8, right: 12, left: -16, bottom: 4 }}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                <XAxis dataKey="periodo" tick={{ fontSize: 10, fill: "#64748b" }} axisLine={false} tickLine={false} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: "#64748b" }} axisLine={false} tickLine={false} />
+                <Tooltip />
+                <Line type="monotone" dataKey="cantidad" name="Registros nuevos" stroke="#1d4ed8" strokeWidth={3} dot={{ r: 3 }} activeDot={{ r: 5 }} />
+              </LineChart>
+            </ResponsiveContainer>
+          ) : <div className="flex h-full items-center justify-center text-sm text-slate-400">No hay datos históricos disponibles.</div>}
+        </div>
       </section>
 
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
