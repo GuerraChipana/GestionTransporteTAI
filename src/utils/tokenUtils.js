@@ -1,6 +1,7 @@
 const TOKEN_KEY = "token";
 
-//  Obtiene y valida el token JWT
+// Decodifica los claims para mostrar el usuario y sus permisos.
+// La expiración se gestiona mediante refresh token en axiosInstance.
 export const getTokenData = () => {
   const token = localStorage.getItem(TOKEN_KEY);
   if (!token) return null;
@@ -9,16 +10,9 @@ export const getTokenData = () => {
     const parts = token.split(".");
     if (parts.length !== 3) return null;
 
-    const decoded = JSON.parse(atob(parts[1]));
-
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const decoded = JSON.parse(atob(base64));
     const now = Date.now() / 1000;
-
-    // Verificar expiración
-    if (decoded.exp && decoded.exp < now) {
-      localStorage.removeItem(TOKEN_KEY);
-      sessionStorage.clear();
-      return null;
-    }
 
     return {
       id: decoded.uid,
@@ -30,22 +24,13 @@ export const getTokenData = () => {
       foto: decoded.foto,
       issuedAt: decoded.iat,
       expiresAt: decoded.exp,
+      expired: Boolean(decoded.exp && decoded.exp < now),
     };
   } catch (error) {
     console.error("Token inválido:", error);
-    localStorage.removeItem(TOKEN_KEY);
-    sessionStorage.clear();
     return null;
   }
 };
 
-//  Verifica si el usuario está autenticado
-export const isAuthenticated = () => {
-  return !!getTokenData();
-};
-
-// Obtiene solo el rol del usuario
-export const getUserRole = () => {
-  const user = getTokenData();
-  return user ? user.role : null;
-};
+export const isAuthenticated = () => Boolean(getTokenData());
+export const getUserRole = () => getTokenData()?.role ?? null;

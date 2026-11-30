@@ -1,49 +1,36 @@
 import api from '../api/axiosInstance';
 
-// Apuntamos al nuevo controlador de reportes
-
-// Tu función estándar para obtener el token
 const getAuthHeaders = () => {
   const token = localStorage.getItem("token");
-  return {
-    headers: { Authorization: `Bearer ${token}` },
-  };
+  return { headers: { Authorization: `Bearer ${token}` } };
 };
 
-// --- 1. Obtener los contadores para las tarjetas ---
 export const obtenerDashboard = async () => {
-  try {
-    const response = await api.get(`${"/reportes"}/dashboard`);
-    // CORRECCIÓN: Devolvemos response.data completo (que incluye success y data)
-    return response.data;
-  } catch (error) {
-    throw error;
-  }
+  const response = await api.get("/reportes/dashboard");
+  return response.data;
 };
 
-// --- 2. Descargar el archivo Excel ---
+export const obtenerDashboardAnalitico = async () => {
+  const response = await api.get("/reportes/dashboard/analitico");
+  return response.data;
+};
+
 export const descargarExcel = async (tipo) => {
   try {
-    const config = {
+    const response = await api.get(`/reportes/excel/${tipo}`, {
       ...getAuthHeaders(),
-      responseType: "blob", 
-    };
-
-    const response = await api.get(`${"/reportes"}/excel/${tipo}`, config);
-
+      responseType: "blob",
+    });
     const url = window.URL.createObjectURL(new Blob([response.data]));
     const link = document.createElement("a");
     link.href = url;
-
     link.setAttribute("download", `Reporte_${tipo}.xlsx`);
-
     document.body.appendChild(link);
     link.click();
-
     link.remove();
     window.URL.revokeObjectURL(url);
   } catch (error) {
-    if (error.response && error.response.data instanceof Blob) {
+    if (error.response?.data instanceof Blob) {
       const errorData = await error.response.data.text();
       console.error("Error del servidor:", errorData);
     }

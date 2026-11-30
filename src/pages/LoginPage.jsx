@@ -40,11 +40,15 @@ export default function LoginPage() {
   const isAnyLoading = isLoading || isGoogleLoading;
 
   // --- HELPERS DE OPTIMIZACIÓN --- 
-  const extraerToken = (res) => res?.data?.data?.token || res?.data?.token || res?.token;
+  const extraerRespuestaAuth = (res) => res?.data?.data || res?.data || res || {};
 
-  const manejarExitoLogin = (token, metodo) => {
-    if (token) {
+  const manejarExitoLogin = (respuesta, metodo) => {
+    const token = respuesta?.token || respuesta?.accessToken;
+    const refreshToken = respuesta?.refreshToken;
+
+    if (token && refreshToken) {
       localStorage.setItem("token", token);
+      localStorage.setItem("refreshToken", refreshToken);
       localStorage.setItem("metodoLogin", metodo);
       toast.success("¡Bienvenido al Sistema!");
       navigate("/dashboard");
@@ -73,9 +77,9 @@ export default function LoginPage() {
 
     try {
       const response = await Login({ correo: email, contrasena: password });
-      const token = extraerToken(response);
+      const respuestaAuth = extraerRespuestaAuth(response);
 
-      if (!manejarExitoLogin(token, "LOCAL")) {
+      if (!manejarExitoLogin(respuestaAuth, "LOCAL")) {
         setErrorMessage("Error de conexión. Inténtalo de nuevo.");
       }
     } catch (error) {
@@ -93,9 +97,9 @@ export default function LoginPage() {
 
     try {
       const response = await LoginGoogle({ token: credentialResponse.credential });
-      const tokenMunicipalidad = extraerToken(response);
+      const respuestaAuth = extraerRespuestaAuth(response);
 
-      if (!manejarExitoLogin(tokenMunicipalidad, "GOOGLE")) {
+      if (!manejarExitoLogin(respuestaAuth, "GOOGLE")) {
         console.error("Respuesta del servidor:", response);
         setErrorMessage("Ocurrió un problema al validar tu cuenta de Google.");
       }

@@ -2,13 +2,14 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { Outlet, NavLink } from "react-router-dom";
 import {
     LayoutDashboard, ChartNoAxesCombined, Car, Users, Menu, Icon,
-    User, Lock, ShieldCheck, LogOut, Handshake, NotepadText, UserStar, CardSim
+    User, Lock, ShieldCheck, MonitorSmartphone, LogOut, Handshake, NotepadText, UserStar, CardSim
 } from "lucide-react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { steeringWheel } from '@lucide/lab';
 import { useState, useEffect, useRef } from "react";
 import logo from "/escudo-icon.ico";
 import { getTokenData } from "../utils/tokenUtils";
+import { LogoutCurrentSession } from "../services/auth";
 import { AutoSeguroIcon, HeaderDianmico } from "../components/layout/funcionExtra.jsx";
 
 export default function DashboardLayout() {
@@ -25,11 +26,19 @@ export default function DashboardLayout() {
     // 🔥 LEEMOS EL MÉTODO DE LOGIN DESDE EL NAVEGADOR
     const metodoLogin = localStorage.getItem("metodoLogin");
 
-    const handleLogout = () => {
-        localStorage.removeItem("token");
-        localStorage.removeItem("metodoLogin"); // 🔥 Limpiamos la bandera al salir
-        sessionStorage.clear(); // 🔥 Limpiamos el caché de sesión
-        navigate("/administracion-login", { replace: true });
+    const handleLogout = async () => {
+        try {
+            await LogoutCurrentSession();
+        } catch (error) {
+            console.warn("No se pudo revocar la sesión en el servidor:", error);
+        } finally {
+            localStorage.removeItem("token");
+            localStorage.removeItem("refreshToken");
+            localStorage.removeItem("metodoLogin");
+            localStorage.removeItem("sessionId");
+            sessionStorage.clear();
+            navigate("/administracion-login", { replace: true });
+        }
     };
 
     // Efecto para cerrar el menú si se hace clic fuera de él
@@ -150,30 +159,34 @@ export default function DashboardLayout() {
 
                         {/* DROPDOWN */}
                         {openUserMenu && (
-                            <div className="absolute right-0 mt-3 w-56 bg-white rounded-xl shadow-lg py-2 z-50 border border-slate-100">
-
+                            <div className="absolute right-0 mt-3 w-60 bg-white rounded-xl shadow-lg py-2 z-50 border border-slate-100">
                                 <NavLink
                                     to="/dashboard/perfil"
                                     className="flex items-center gap-3 w-full px-4 py-3 hover:bg-gray-100 text-sm text-slate-700"
                                     onClick={() => setOpenUserMenu(false)}
                                 >
-                                    <User size={18} className="text-blue-600" />
-                                    Ver perfil
+                                    <User size={18} className="text-blue-600" /> Ver perfil
                                 </NavLink>
 
-                                {/* 🔥 CONDICIONAL USANDO metodoLogin EN VEZ DE LA FOTO */}
+                                <NavLink
+                                    to="/dashboard/sesiones"
+                                    className="flex items-center gap-3 w-full px-4 py-3 hover:bg-gray-100 text-sm text-slate-700"
+                                    onClick={() => setOpenUserMenu(false)}
+                                >
+                                    <MonitorSmartphone size={18} className="text-blue-600" /> Dispositivos y sesiones
+                                </NavLink>
+
                                 {metodoLogin !== 'GOOGLE' && (
                                     <NavLink
                                         to="/dashboard/cambiar-password"
                                         className="flex items-center gap-3 w-full px-4 py-3 hover:bg-gray-100 text-sm text-slate-700"
                                         onClick={() => setOpenUserMenu(false)}
                                     >
-                                        <Lock size={16} className="text-blue-600" />
-                                        Cambiar contraseña
+                                        <Lock size={16} className="text-blue-600" /> Cambiar contraseña
                                     </NavLink>
                                 )}
 
-                                <div className="border-t border-slate-100 my-1"></div>
+                                <div className="border-t border-slate-100 my-1" />
 
                                 <button
                                     onClick={() => {
@@ -182,10 +195,8 @@ export default function DashboardLayout() {
                                     }}
                                     className="flex items-center gap-3 w-full px-4 py-3 hover:bg-red-50 text-sm text-red-600 transition-colors font-medium"
                                 >
-                                    <LogOut size={18} />
-                                    Cerrar sesión
+                                    <LogOut size={18} /> Cerrar sesión
                                 </button>
-
                             </div>
                         )}
                     </div>

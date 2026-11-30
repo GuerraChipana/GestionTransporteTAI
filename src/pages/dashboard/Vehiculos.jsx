@@ -120,7 +120,7 @@ export default function Vehiculos() {
   };
 
   return (
-    <div className="p-6 animate-[fadeIn_0.3s_ease-out]">
+    <div className="p-3 sm:p-6 animate-[fadeIn_0.3s_ease-out] min-w-0 w-full">
       <TableToolbar
         busqueda={busqueda}
         setBusqueda={setBusqueda}
@@ -132,8 +132,8 @@ export default function Vehiculos() {
       />
 
       <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse whitespace-nowrap">
+        <div className="overflow-x-auto overscroll-x-contain rounded-xl">
+          <table className="min-w-[720px] w-full text-left border-collapse whitespace-nowrap">
             <thead className="bg-slate-50 text-slate-500 text-[11px] uppercase font-bold tracking-wider border-b border-slate-200">
               <tr>
                 <th className="p-4">N°</th>
