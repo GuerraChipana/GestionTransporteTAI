@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Activity, AlertCircle, ArrowDownToLine, ArrowUpRight, BarChart3, Building2,
+  Activity, AlertCircle, ArrowDownToLine, BarChart3, Building2,
   CalendarDays, CarFront, CheckCircle2, CircleAlert, ClipboardList, Database,
-  FileSpreadsheet, Gauge, Handshake, RefreshCw, ShieldCheck, Users, Wallet,
+  FileSpreadsheet, Handshake, RefreshCw, ShieldCheck, Users, Wallet,
 } from "lucide-react";
 import { encolarDescarga, estaDescargando, suscribir } from "../../services/downloadQueue";
 import { obtenerDashboardAnalitico, refrescarCacheDashboard } from "../../services/reporteService";
