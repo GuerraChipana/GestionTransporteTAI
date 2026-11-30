@@ -35,7 +35,6 @@ export default function DashboardLayout() {
 
     const user = getTokenData();
     const role = user?.role?.toLowerCase();
-    const isSuperOrAdmin = role === "superadministrador" || role === "administrador";
     const metodoLogin = localStorage.getItem("metodoLogin");
 
     const handleLogout = async () => {
