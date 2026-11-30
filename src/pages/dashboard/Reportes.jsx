@@ -70,9 +70,10 @@ export default function Reportes() {
     setLoading(true);
     setErrorCarga(false);
     try {
+      if (forzarActualizacion) await refrescarCacheDashboard();
       const [resumenResponse, analiticoResponse] = await Promise.all([
-        obtenerDashboard(),
-        obtenerDashboardAnalitico(),
+        obtenerDashboard({ forceRefresh: forzarActualizacion }),
+        obtenerDashboardAnalitico({ forceRefresh: forzarActualizacion }),
       ]);
       setResumen(extraerData(resumenResponse) || inicialResumen);
       const datosAnaliticos = extraerData(analiticoResponse);
