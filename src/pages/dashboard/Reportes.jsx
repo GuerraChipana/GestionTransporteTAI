@@ -192,47 +192,70 @@ export default function Reportes() {
         ))}
       </section>
 
-      <section className="grid grid-cols-1 gap-5 xl:grid-cols-5">
-        <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 xl:col-span-3">
-          <div className="mb-4">
-            <h2 className="font-bold text-slate-900">Registros activos por módulo</h2>
-            <p className="mt-1 text-xs text-slate-500">Comparación de los principales registros del sistema.</p>
+      <section className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+        <article className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <div className="mb-5">
+            <div className="flex items-center gap-2">
+              <span className="rounded-lg bg-blue-50 p-2 text-blue-700"><BarChart3 size={17} /></span>
+              <h2 className="font-bold text-slate-900">Registros activos por módulo</h2>
+            </div>
+            <p className="mt-1 text-xs text-slate-500">Volumen actual de registros en cada área.</p>
           </div>
-          <div className="h-72 w-full">
-            {loading ? <div className="flex h-full items-center justify-center text-sm text-slate-400">Cargando indicadores…</div> : (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={entidades} margin={{ top: 8, right: 8, left: -18, bottom: 28 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                  <XAxis dataKey="name" interval={0} angle={-22} textAnchor="end" tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} />
-                  <Tooltip />
-                  <Bar dataKey="value" name="Activos" radius={[6, 6, 0, 0]}>
-                    {entidades.map((item) => <Cell key={item.name} fill={item.color} />)}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            )}
+          {loading ? <div className="flex h-64 items-center justify-center text-sm text-slate-400">Cargando indicadores…</div> : (
+            <div className="space-y-4">
+              {entidades.map((item) => {
+                const maximo = Math.max(1, ...entidades.map((dato) => Number(dato.value) || 0));
+                const porcentaje = Math.max(item.value > 0 ? 1.5 : 0, ((Number(item.value) || 0) / maximo) * 100);
+                return (
+                  <div key={item.name} className="grid grid-cols-[minmax(0,8.5rem)_1fr_auto] items-center gap-3">
+                    <span className="truncate text-xs font-medium text-slate-600" title={item.name}>{item.name}</span>
+                    <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
+                      <div className="h-full rounded-full transition-all duration-500" style={{ width: `${porcentaje}%`, backgroundColor: item.color }} />
+                    </div>
+                    <strong className="min-w-[2.5rem] text-right text-sm tabular-nums text-slate-800">{(Number(item.value) || 0).toLocaleString("es-PE")}</strong>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          <div className="mt-5 flex flex-wrap gap-x-4 gap-y-2 border-t border-slate-100 pt-4 text-[11px] text-slate-500">
+            <span>Mayor volumen: <strong className="text-slate-700">{[...entidades].sort((a,b) => b.value-a.value)[0]?.name || "—"}</strong></span>
+            <span>Total: <strong className="text-slate-700">{entidades.reduce((s,e) => s+(Number(e.value)||0),0).toLocaleString("es-PE")}</strong></span>
           </div>
         </article>
 
-        <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 xl:col-span-2">
-          <div className="mb-4">
-            <h2 className="font-bold text-slate-900">Vehículos por asociación</h2>
-            <p className="mt-1 text-xs text-slate-500">Según empadronamientos activos.</p>
+        <article className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <div className="mb-5">
+            <div className="flex items-center gap-2">
+              <span className="rounded-lg bg-indigo-50 p-2 text-indigo-700"><Car size={17} /></span>
+              <h2 className="font-bold text-slate-900">Vehículos por asociación</h2>
+            </div>
+            <p className="mt-1 text-xs text-slate-500">Distribución según empadronamientos activos · Top 8.</p>
           </div>
           {analitico.vehiculosPorAsociacion?.length ? (
-            <div className="h-72 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={analitico.vehiculosPorAsociacion.slice(0, 8)} layout="vertical" margin={{ left: 8, right: 12 }}>
-                  <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e2e8f0" />
-                  <XAxis type="number" allowDecimals={false} tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
-                  <YAxis type="category" dataKey="asociacion" width={105} tick={{ fontSize: 10, fill: "#475569" }} axisLine={false} tickLine={false} />
-                  <Tooltip />
-                  <Bar dataKey="cantidad" name="Vehículos" fill="#2563eb" radius={[0, 5, 5, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
+            <div className="space-y-4">
+              {[...analitico.vehiculosPorAsociacion]
+                .sort((a,b) => (Number(b.cantidad)||0)-(Number(a.cantidad)||0))
+                .slice(0,8)
+                .map((item,index) => {
+                  const maximo = Math.max(1,...analitico.vehiculosPorAsociacion.map((dato) => Number(dato.cantidad)||0));
+                  const cantidad = Number(item.cantidad)||0;
+                  return (
+                    <div key={item.asociacion || index} className="grid grid-cols-[minmax(0,1fr)_minmax(4rem,1.35fr)_2.5rem] items-center gap-2.5">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-slate-100 text-[10px] font-bold text-slate-500">{index+1}</span>
+                        <span className="truncate text-xs font-medium text-slate-600" title={item.asociacion}>{item.asociacion || "Sin asociación"}</span>
+                      </div>
+                      <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
+                        <div className="h-full rounded-full bg-blue-600 transition-all duration-500" style={{width:`${Math.max(cantidad>0?1.5:0,(cantidad/maximo)*100)}%`}} />
+                      </div>
+                      <strong className="text-right text-sm tabular-nums text-slate-800">{cantidad.toLocaleString("es-PE")}</strong>
+                    </div>
+                  );
+                })}
             </div>
-          ) : <div className="flex h-64 items-center justify-center text-center text-sm text-slate-400">No hay empadronamientos activos asociados para mostrar.</div>}
+          ) : <div className="flex min-h-56 items-center justify-center rounded-xl bg-slate-50 px-5 text-center text-sm text-slate-400">No hay empadronamientos activos asociados para mostrar.</div>}
+          {analitico.vehiculosPorAsociacion?.length > 8 && <p className="mt-4 border-t border-slate-100 pt-3 text-center text-xs text-slate-400">Se muestran las 8 asociaciones con mayor cantidad de vehículos.</p>}
         </article>
       </section>
 
@@ -257,24 +280,39 @@ export default function Reportes() {
       </section>
 
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-        <div className="mb-4">
-          <h2 className="font-bold text-slate-900">Comparación de activos e inactivos</h2>
-          <p className="mt-1 text-xs text-slate-500">Permite identificar módulos con mayor volumen de registros fuera de servicio.</p>
+        <div className="mb-5">
+          <div className="flex items-center gap-2">
+            <span className="rounded-lg bg-slate-100 p-2 text-slate-700"><Activity size={17} /></span>
+            <h2 className="font-bold text-slate-900">Activos e inactivos por módulo</h2>
+          </div>
+          <p className="mt-1 text-xs text-slate-500">Comparación directa del estado de los registros en cada módulo.</p>
         </div>
-        <div className="h-80 w-full min-w-0">
-          {analitico.comparacionModulos?.length ? (
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={analitico.comparacionModulos} margin={{ top: 8, right: 8, left: -12, bottom: 24 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                <XAxis dataKey="modulo" interval={0} angle={-18} textAnchor="end" tick={{ fontSize: 10, fill: "#64748b" }} axisLine={false} tickLine={false} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: "#64748b" }} axisLine={false} tickLine={false} />
-                <Tooltip />
-                <Legend />
-                <Bar dataKey="activos" name="Activos" fill="#1d4ed8" radius={[5, 5, 0, 0]} />
-                <Bar dataKey="inactivos" name="Inactivos" fill="#94a3b8" radius={[5, 5, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          ) : <div className="flex h-full items-center justify-center text-sm text-slate-400">No hay datos de comparación disponibles.</div>}
+        {analitico.comparacionModulos?.length ? (
+          <div className="space-y-4">
+            {analitico.comparacionModulos.map((item,index) => {
+              const activos=Number(item.activos)||0;
+              const inactivos=Number(item.inactivos)||0;
+              const total=activos+inactivos;
+              const porcentaje=total ? (activos/total)*100 : 0;
+              return (
+                <div key={item.modulo || index} className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(9rem,0.8fr)_2fr_auto] sm:items-center sm:gap-4">
+                  <span className="truncate text-xs font-semibold text-slate-700" title={item.modulo}>{item.modulo || "Módulo"}</span>
+                  <div className="flex h-3 overflow-hidden rounded-full bg-slate-100" aria-label={`${activos} activos y ${inactivos} inactivos`}>
+                    <div className="h-full bg-blue-700" style={{width:`${porcentaje}%`}} />
+                    <div className="h-full bg-slate-300" style={{width:`${100-porcentaje}%`}} />
+                  </div>
+                  <div className="flex items-center gap-3 text-[11px] tabular-nums sm:justify-end">
+                    <span className="font-semibold text-blue-700">{activos.toLocaleString("es-PE")} activos</span>
+                    <span className="text-slate-500">{inactivos.toLocaleString("es-PE")} inactivos</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : <div className="flex h-40 items-center justify-center text-sm text-slate-400">No hay datos de comparación disponibles.</div>}
+        <div className="mt-5 flex flex-wrap gap-4 border-t border-slate-100 pt-4 text-xs text-slate-500">
+          <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-blue-700" /> Activos</span>
+          <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-slate-300" /> Inactivos</span>
         </div>
       </section>
 
