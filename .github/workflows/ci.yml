@@ -22,7 +22,7 @@ jobs:
           cache: npm
       - name: Instalar dependencias
         run: npm ci
-      - name: Compilar frontend
+      - name: Compilar y proteger el frontend
         run: npm run build
       - name: Revisar calidad del código (pendientes heredados)
         run: npm run lint
