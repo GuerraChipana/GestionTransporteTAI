@@ -68,7 +68,7 @@ api.interceptors.response.use(
     const originalRequest = error.config;
     const status = error.response?.status;
     const url = originalRequest?.url ?? "";
-    const isAuthEndpoint = /\/auth\/(login|google|refresh)/i.test(url);
+    const isAuthEndpoint = /\/auth\/(login|google|refresh|2fa)/i.test(url);
 
     if (status === 401 && originalRequest && !originalRequest._retry && !isAuthEndpoint) {
       originalRequest._retry = true;

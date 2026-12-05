@@ -30,6 +30,7 @@ export function AutoSeguroIcon(props) {
 export function HeaderDianmico() {
     const location = useLocation();
     const titles = {
+        "/dashboard/seguridad": "Seguridad de la cuenta",
         "/dashboard/usuarios": "Gestión de Usuarios",
         "/dashboard/empadronamientos": "Gestión de Empadronamientos",
         "/dashboard/tucs": "Gestión de TUC",

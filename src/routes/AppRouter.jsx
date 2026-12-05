@@ -13,6 +13,7 @@ import VehiculosSeguros from '../pages/dashboard/VehiculosSeguros';
 import Conductores from '../pages/dashboard/Conductores.jsx';
 import Reportes from '../pages/dashboard/Reportes.jsx';
 import Sesiones from '../pages/dashboard/Sesiones.jsx';
+import Seguridad from '../pages/dashboard/perfil/Seguridad.jsx';
 import LoginPage from '../pages/LoginPage.jsx';
 import Inicio from '../pages/Inicio.jsx';
 import InicioPrincipal from '../pages/InicioPrincipal.jsx';
@@ -52,6 +53,7 @@ export default function AppRouter() {
           {/* DEMÁS RUTAS (Solo requieren estar logueado) */}
           <Route path="perfil" element={<Perfil />} />
           <Route path="sesiones" element={<Sesiones />} />
+          <Route path="seguridad" element={<Seguridad />} />
           <Route path="cambiar-password" element={<Password />} />
           <Route path="personas" element={<Personas />} />
           <Route path="empadronamientos" element={<Empadronamientos />} />

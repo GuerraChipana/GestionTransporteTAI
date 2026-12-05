@@ -19,6 +19,14 @@ export const LoginGoogle = async (data) => {
   }
 };
 
+export const ValidarLogin2FA = async (data) => {
+  try {
+    return await axios.post(`${API_URL}/2fa/validar-login`, data);
+  } catch (error) {
+    throw error.response?.data || error;
+  }
+};
+
 export const LogoutCurrentSession = async () => {
   try {
     return await api.delete("/sesiones/actual");

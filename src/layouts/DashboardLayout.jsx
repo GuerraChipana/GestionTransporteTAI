@@ -2,7 +2,7 @@ import { useLocation, useNavigate, NavLink, Outlet } from "react-router-dom";
 import {
     LayoutDashboard, ChartNoAxesCombined, Car, Users, Menu, User, Lock,
     ShieldCheck, MonitorSmartphone, LogOut, Handshake, NotepadText, UserStar,
-    CardSim, X, ChevronDown, ChevronUp, PanelLeftClose, PanelLeftOpen, Icon
+    CardSim, X, KeyRound, ChevronDown, ChevronUp, PanelLeftClose, PanelLeftOpen, Icon
 } from "lucide-react";
 import { steeringWheel } from "@lucide/lab";
 import { useState, useEffect, useRef } from "react";
@@ -179,6 +179,9 @@ export default function DashboardLayout() {
                                 </NavLink>
                                 <NavLink to="/dashboard/sesiones" onClick={() => setOpenUserMenu(false)} className="flex items-center gap-3 px-4 py-3 text-sm text-slate-700 transition hover:bg-blue-50">
                                     <MonitorSmartphone size={17} className="text-blue-600" /> Dispositivos y sesiones
+                                </NavLink>
+                                <NavLink to="/dashboard/seguridad" onClick={() => setOpenUserMenu(false)} className="flex items-center gap-3 px-4 py-3 text-sm text-slate-700 transition hover:bg-blue-50">
+                                    <KeyRound size={17} className="text-blue-600" /> Doble factor (2FA)
                                 </NavLink>
                                 {metodoLogin !== "GOOGLE" && (
                                     <NavLink to="/dashboard/cambiar-password" onClick={() => setOpenUserMenu(false)} className="flex items-center gap-3 px-4 py-3 text-sm text-slate-700 transition hover:bg-blue-50">

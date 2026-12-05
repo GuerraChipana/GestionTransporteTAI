@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Login, LoginGoogle } from "../services/auth";
+import { Login, LoginGoogle, ValidarLogin2FA } from "../services/auth";
 import {
   Mail,
   Lock,
@@ -17,6 +17,7 @@ import LogoLogin from "../assets/login.webp";
 import { toast } from "sonner";
 import { GoogleLogin } from "@react-oauth/google";
 import { getTokenData } from "../utils/tokenUtils";
+import PasoDosFactores from "../features/seguridad/PasoDosFactores";
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -39,10 +40,19 @@ export default function LoginPage() {
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const isAnyLoading = isLoading || isGoogleLoading;
 
+  // Segundo paso (2FA): se llena solo si la cuenta lo tiene activado
+  const [pendiente2FA, setPendiente2FA] = useState(null);
+
   // --- HELPERS DE OPTIMIZACIÓN --- 
   const extraerRespuestaAuth = (res) => res?.data?.data || res?.data || res || {};
 
   const manejarExitoLogin = (respuesta, metodo) => {
+    if (respuesta?.requiere2fa && respuesta?.loginToken) {
+      setPendiente2FA({ loginToken: respuesta.loginToken, metodo });
+      setPassword("");
+      return true;
+    }
+
     const token = respuesta?.token || respuesta?.accessToken;
     const refreshToken = respuesta?.refreshToken;
 
@@ -85,6 +95,25 @@ export default function LoginPage() {
     } catch (error) {
       console.error("Error al iniciar sesión:", error);
       setErrorMessage("Correo o contraseña incorrectos");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // --- SEGUNDO PASO 2FA ---
+  const handleCodigo2FA = async (codigo) => {
+    setErrorMessage("");
+    setIsLoading(true);
+    try {
+      const response = await ValidarLogin2FA({ loginToken: pendiente2FA.loginToken, codigo });
+      if (!manejarExitoLogin(extraerRespuestaAuth(response), pendiente2FA.metodo)) {
+        setErrorMessage("Error de conexión. Inténtalo de nuevo.");
+      }
+    } catch (error) {
+      const mensaje = error?.data?.message || error?.message || "No se pudo verificar el código.";
+      setErrorMessage(mensaje);
+      // Si el paso temporal venció (5 min) hay que volver a ingresar
+      if (/expir/i.test(mensaje)) setPendiente2FA(null);
     } finally {
       setIsLoading(false);
     }
@@ -182,7 +211,7 @@ export default function LoginPage() {
 
             <div>
               <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight">
-                Iniciar Sesión
+                {pendiente2FA ? "Verificación en dos pasos" : "Iniciar Sesión"}
               </h1>
               <p
                 className={`text-sm mt-2 font-medium ${dark ? "text-slate-400" : "text-slate-500"}`}
@@ -206,6 +235,15 @@ export default function LoginPage() {
               </div>
             )}
 
+            {pendiente2FA ? (
+              <PasoDosFactores
+                dark={dark}
+                loading={isLoading}
+                onSubmit={handleCodigo2FA}
+                onCancel={() => { setPendiente2FA(null); setErrorMessage(""); }}
+              />
+            ) : (
+            <>
             <form onSubmit={handleSubmit} className="space-y-6 mt-8">
               {/* EMAIL */}
               <div className="space-y-2">
@@ -345,6 +383,8 @@ export default function LoginPage() {
                 )}
               </div>
             </div>
+            </>
+            )}
           </div>
         </div>
       </div>
